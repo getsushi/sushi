@@ -695,12 +695,17 @@ def search(profile: Profile | None = None, *, min_score: int = 8,
     return roles
 
 
-def count(min_score: int = 8, query: str = "") -> int:
+def count(min_score: int = 8, query: str = "",
+          exclude: "set[str] | frozenset[str]" = frozenset()) -> int:
     """How many jobs clear the bar. A count, not a list.
 
     The sidebar badge and the Dashboard's "of N" both want this number and
     nothing else; asking ``search`` meant building two thousand Role objects
     and scoring every one of them for display, on every chrome refresh.
+
+    ``exclude`` is the URLs already dealt with. Only those that are on file
+    above the bar come off the total: an application to a pasted link, or to
+    a posting since taken down, was never counted in the first place.
     """
     sql = ["SELECT COUNT(*) n FROM jobs WHERE score >= ?"]
     args: list[Any] = [min_score]
@@ -708,7 +713,14 @@ def count(min_score: int = 8, query: str = "") -> int:
         sql.append("AND (title LIKE ? OR company LIKE ?)")
         args += [f"%{query}%", f"%{query}%"]
     row = conn().execute(" ".join(sql), args).fetchone()
-    return row["n"] if row else 0
+    total = row["n"] if row else 0
+    urls = list(exclude)
+    for i in range(0, len(urls), 500):        # SQLite caps bound parameters
+        part = urls[i:i + 500]
+        marks = ",".join("?" * len(part))
+        total -= conn().execute(f"{' '.join(sql)} AND url IN ({marks})",
+                                args + part).fetchone()["n"]
+    return total
 
 
 def is_live(url: str) -> bool:

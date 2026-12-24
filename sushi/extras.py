@@ -144,7 +144,7 @@ NEEDS_YOU = "needs_review"
 #:
 #: It is a second definition of "gone" and that is the thing this module
 #: exists to prevent, so it lives here beside the first rather than in the
-#: page: ``_settled_count`` in the window subtracts exactly this set to
+#: page: ``open_match_total`` in the window subtracts exactly this set to
 #: size the sidebar badge, and the two disagreeing by six is the bug the
 #: comment above is about.
 #:

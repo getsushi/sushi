@@ -1498,8 +1498,15 @@ class MainWindow(QWidget):
         Dashboard said "the best 4 of 497" beside a "See all 497" that opened
         the page saying 484.
         """
-        return max(0, self.match_total()
-                   - self._settled_count(storage.counts_by_status()))
+        from .. import jobsdb
+        from ..extras import dealt_with
+
+        if not self._profile:
+            return 0
+        try:
+            return jobsdb.count(min_score=self._feed_bar(), exclude=dealt_with())
+        except Exception:
+            return len(self._matches)
 
     def all_matches(self, limit: int = 4000) -> list[Role]:
         """Every job above the bar, straight from the database.
@@ -2770,20 +2777,6 @@ class MainWindow(QWidget):
         self.insane_btn.style().polish(self.insane_btn)
         if hasattr(self, "log_count"):
             self.log_count.setText(str(_log_lines()))
-
-    @staticmethod
-    def _settled_count(counts: dict[str, int]) -> int:
-        """How many jobs All jobs drops because they are already dealt with.
-
-        The page filters on :data:`sushi.extras.OFF_THE_LIST`; this counts
-        the same set, so the badge and the page agree. Not ``SETTLED``:
-        that includes the filled-but-unsubmitted, which the page now keeps
-        and tints rather than hiding — counting them here would put the
-        badge six below the number the page prints.
-        """
-        from ..extras import OFF_THE_LIST
-
-        return sum(n for status, n in counts.items() if status in OFF_THE_LIST)
 
     def _check_model(self) -> None:
         s = load_settings()
