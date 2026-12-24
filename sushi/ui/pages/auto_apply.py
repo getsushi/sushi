@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (QHBoxLayout, QSpinBox, QTableWidget, QVBoxLayout,
 
 from ...extras import applied_today, load_autoapply, save_autoapply
 from .. import theme
-from ..brand import paint_lazy_mascot
+from ..brand import paint_resting_logo
 from ..components import (ROW_HEIGHT, SettingRow, button, card, company_cell,
                           faint, h3, label, muted, page_title, status_cell,
                           text_cell, tune_table)
@@ -43,10 +43,10 @@ from .base import Page, scroll_page
 
 
 class ConsolePanel(StarPanel):
-    """The console sky, with the mascot lounging out in the right-hand stars.
+    """The console sky, with the logo lounging out in the right-hand stars.
 
     The panel is mostly empty either side of the disc, and that emptiness was
-    doing nothing for the one feature that runs without you. The mascot takes
+    doing nothing for the one feature that runs without you. The logo takes
     the right of it and naps while a run is on — the joke being that the only
     thing on screen that *could* look busy is the thing with the least to do.
 
@@ -54,14 +54,14 @@ class ConsolePanel(StarPanel):
     and putting a widget beside it would pull the disc off centre.
     """
 
-    #: The mascot's box. Big enough to carry the face at this distance,
+    #: The logo's box. Big enough to carry the face at this distance,
     #: small enough not to compete with a 216px disc.
-    MASCOT = 92
+    LOGO = 92
     #: Clear of the panel's right edge, with room for the z's — which drift
-    #: about a third of a mascot past its box.
+    #: about a third of a logo past its box.
     MARGIN = 40
     #: The centre column is 460px, so this is the width at which the two stop
-    #: touching. Narrower than that the mascot drops out rather than crowding
+    #: touching. Narrower than that the logo drops out rather than crowding
     #: the thing it is decorating.
     MIN_WIDTH = 760
 
@@ -80,11 +80,11 @@ class ConsolePanel(StarPanel):
         if w < self.MIN_WIDTH:
             return
         # A second painter rather than a hook in StarPanel: the base class
-        # ends its own, and the sky has no business knowing about mascots.
+        # ends its own, and the sky has no business knowing about logos.
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        s = self.MASCOT
-        paint_lazy_mascot(p, w - s - self.MARGIN, h / 2 - s * 0.55, s,
+        s = self.LOGO
+        paint_resting_logo(p, w - s - self.MARGIN, h / 2 - s * 0.55, s,
                           t=self._t, asleep=self._armed)
         p.end()
 

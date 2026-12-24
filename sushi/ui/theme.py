@@ -752,7 +752,7 @@ QPushButton#PillGhost {{
 }}
 QPushButton#PillGhost:hover {{ background: rgba(255,248,244,0.16); }}
 /* The door's one button. Bigger than a hero pill, in the warm off-white the
-   sky's ink uses rather than a flat #FFF, and with the coral ink the mascot
+   sky's ink uses rather than a flat #FFF, and with the coral ink the logo
    is painted in — on a clay ground a white slab with near-black text reads
    as a dialog button, which is the one thing this screen is not. It is
    given a fixed height in code and a radius just under half of it, because

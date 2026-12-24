@@ -6,7 +6,7 @@ the main window builds six pages before it can be shown. On this machine that
 is roughly a second, and a second of nothing on screen after a double-click
 reads as a failed launch.
 
-So: the mascot, the wordmark in the title face, a thin gold line that keeps
+So: the logo, the wordmark in the title face, a thin gold line that keeps
 moving, and a line naming what is happening, in the same light, flat style
 as the rest of the app.
 
@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import QApplication, QFrame, QLabel, QVBoxLayout, QWidget
 from . import theme
 from .brand import paint_logo
 
-#: The mascot, large enough to show its face.
+#: The logo's size on the splash.
 MARK = 88
 
 #: Seconds the splash stays up, however fast the window was ready. Long

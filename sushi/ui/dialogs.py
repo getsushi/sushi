@@ -6,7 +6,7 @@ one paragraph with blank lines in it. It is the one surface where the app
 stopped looking like itself, and it appears at the moments that matter most
 — the confirmation before a browser opens and fills a form in your name.
 
-So: the splash screen's language instead. A starfield card with the mascot
+So: the splash screen's language instead. A starfield card with the logo
 on it, the question as a title, and the body split into the three things a
 confirmation actually contains:
 
@@ -155,7 +155,7 @@ class SushiDialog(QDialog):
         y = frame.top() + frame.height() - self.height() - self._MARGIN
 
         # Never past the window's own corner, for a window smaller than the
-        # dialog: the mascot and the title belong over the app rather than
+        # dialog: the logo and the title belong over the app rather than
         # off the side of it.
         x, y = max(x, frame.left()), max(y, frame.top())
 
