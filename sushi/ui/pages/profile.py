@@ -435,7 +435,7 @@ class ProfilePage(Page):
         else:
             body = (f"<b>{_h.escape(active.name)}</b> has not been read yet. "
                     f"Press <b>Read my CV</b> to build your profile from it.")
-        return f"<p style='color:#6b7280'>{body}</p>"
+        return f"<p style='color:{theme.MUTED}'>{body}</p>"
 
     def _render_resume(self) -> None:
         p = self._shown()
@@ -570,23 +570,23 @@ class ProfilePage(Page):
     @staticmethod
     def _details_html(p: Profile) -> str:
         def row(k, val):
-            return (f"<tr><td style='color:#6b7280;padding:2px 14px 2px 0'>{k}</td>"
+            return (f"<tr><td style='color:{theme.MUTED};padding:2px 14px 2px 0'>{k}</td>"
                     f"<td>{_h.escape(val)}</td></tr>") if val else ""
         exp = "".join(f"<li><b>{_h.escape(e.title)}</b> at {_h.escape(e.company)} "
-                      f"<span style='color:#6b7280'>({_h.escape(e.start)}–{_h.escape(e.end) or 'present'})</span></li>"
+                      f"<span style='color:{theme.MUTED}'>({_h.escape(e.start)}–{_h.escape(e.end) or 'present'})</span></li>"
                       for e in p.experience[:6])
-        inferred = (f"<p style='color:#c2810a'><i>Inferred (please check): {', '.join(p.inferred)}</i></p>"
+        inferred = (f"<p style='color:{theme.WARN}'><i>Inferred (please check): {', '.join(p.inferred)}</i></p>"
                     if p.inferred else "")
         return f"""
         <div style='font-size:13px'>
           <h2 style='margin:0'>{_h.escape(p.full_name)}</h2>
-          <p style='color:#14432f;margin:3px 0'>{_h.escape(p.headline)}</p>
+          <p style='color:{theme.INK};margin:3px 0'>{_h.escape(p.headline)}</p>
           <p>{_h.escape(p.summary)}</p>
           <table>{row('Level', p.seniority)}{row('Experience', (p.years_experience + ' years') if p.years_experience else '')}
           {row('Now', (p.current_title + ' at ' + p.current_company) if p.current_title else '')}
           {row('Location', p.location)}{row('Email', p.email)}{row('Phone', p.phone)}</table>
           <h3>Experience</h3><ul>{exp}</ul>
-          <h3>Skills</h3><p style='color:#6b7280'>{_h.escape(', '.join(p.skills[:24]))}</p>
-          <h3>Education</h3><p style='color:#6b7280'>{_h.escape('; '.join(p.education))}</p>
+          <h3>Skills</h3><p style='color:{theme.MUTED}'>{_h.escape(', '.join(p.skills[:24]))}</p>
+          <h3>Education</h3><p style='color:{theme.MUTED}'>{_h.escape('; '.join(p.education))}</p>
           {inferred}
         </div>"""
