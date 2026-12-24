@@ -16,7 +16,8 @@ from ...config import DATA_DIR, ensure_workspace, load_settings, set_workspace, 
 from ...autofill import SIGNIN_URLS, open_for_signin
 from ...discovery import (boards, pending_probes, refresh_companies,
                           resolve_boards)
-from ...extras import (APPLY_MODES, chosen_apply_mode, set_apply_mode, FILL_MODE_WORDS, FILL_MODES, RESUME_MODES,
+from ...extras import (APPLY_MODES, chosen_apply_mode, set_apply_mode, load_autoapply, save_autoapply,
+                       FILL_MODE_WORDS, FILL_MODES, RESUME_MODES,
                        load_apply_settings, save_apply_settings)
 from .. import dialogs, theme
 from ..locations import LOCATIONS_CHOSEN, LocationPicker
