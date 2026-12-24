@@ -14,9 +14,9 @@ history stay on your computer.
 ![Local-first](https://img.shields.io/badge/data-stays%20local-555)
 ![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)
 
-<img src="docs/media/insane-mode.gif" alt="Insane Mode filling applications one by one, with questions it cannot answer collected on Home" width="900">
+<img src="docs/media/insane-mode.gif" alt="Adding a CV, seeing matched jobs, then Insane Mode filling applications one by one for you to check" width="900">
 
-<sub>Insane Mode at work: best matches first, each form filled and left for you to check.</sub>
+<sub>Insane Mode: best matches first, each form filled and left for you to check. Shown with sample data.</sub>
 
 </div>
 
