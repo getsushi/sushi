@@ -210,6 +210,12 @@ class Splash(QWidget):
         self._narrate()
         QTimer.singleShot(int(remaining * 1000), self._hand_over)
 
+    def hideEvent(self, event) -> None:  # noqa: N802
+        """Stop the animations; the splash is kept alive after it closes."""
+        super().hideEvent(event)
+        for timer in self.findChildren(QTimer):
+            timer.stop()
+
     def _narrate(self) -> None:
         """Report what the not-yet-visible window is doing."""
         window = self._window
