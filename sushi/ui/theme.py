@@ -27,40 +27,32 @@ from PyQt6.QtGui import QFont
 
 # --- palette (from the earlier design) ---------------------------------------------
 
-BG = "#F3F2F2"            # paper — the app background
-SURFACE = "#F7F6F6"       # cards
-SURFACE_2 = "#EAE9E9"     # sunken fills, segmented tracks, hover
-SURFACE_3 = "#E1DFDF"     # deepest neutral fill
-LINE = "#EAE7E7"          # hairline
-LINE_2 = "#D7D3D3"        # hairline, one step stronger (card edges)
-LINE_3 = "#BAB6B6"        # keycaps, pressed edges
+BG = "#F6F6F8"            # paper — the app background
+SURFACE = "#FFFFFF"       # cards
+SURFACE_2 = "#EEEFF2"     # sunken fills, segmented tracks, hover
+SURFACE_3 = "#E4E6EB"     # deepest neutral fill
+LINE = "#E9EAEE"          # hairline
+LINE_2 = "#DEE0E6"        # hairline, one step stronger (card edges)
+LINE_3 = "#B9BDC8"        # keycaps, pressed edges
 
-INK = "#201F1D"           # body text
-MUTED = "#6E6A6A"         # secondary text
-FAINT = "#9B9797"         # tertiary text / captions
+INK = "#15213B"           # body text
+MUTED = "#565D6F"         # secondary text
+FAINT = "#80879A"         # tertiary text / captions
 
-# The one saturated colour: the coral the mascot is painted in, so the app
-# and its mark are the same colour rather than two that happen to share a
-# screen. Warmed half a step, towards the orange end of coral.
-#
-# Worth knowing rather than discovering: ACCENT_INK on this is 3.79:1. That
-# clears WCAG AA for large or bold text, which is the only way the accent is
-# ever used as a ground — buttons and chips, 600 weight — and not the 4.5:1
-# normal-text bar. The coral before it was 4.30:1 and also under, despite a
-# comment here claiming otherwise. #B5553A would clear it outright if the
-# accent ever carries ordinary text.
-ACCENT = "#B68235"        # gold — the wireframe's one accent
-ACCENT_HOVER = "#9B7232"
-ACCENT_SOFT = "#FFF3E4"   # coral wash behind selected nav, pills
-ACCENT_LINE = "#F5CD96"   # the wash's edge
-ACCENT_DEEP = "#7D5411"   # text on the wash
-ACCENT_INK = "#FFFDF8"    # text on solid accent
+# The one saturated colour: the salmon in the logo, taken deep enough that
+# white text on it passes WCAG AA (4.5:1).
+ACCENT = "#C4501B"        # the logo's salmon, deepened
+ACCENT_HOVER = "#A84314"
+ACCENT_SOFT = "#FFF0E8"   # wash behind selected nav, pills
+ACCENT_LINE = "#F6C3A6"   # the wash's edge
+ACCENT_DEEP = "#8A3410"   # text on the wash
+ACCENT_INK = "#FFFFFF"    # text on solid accent
 
 # Insane mode's "hot" and every error. Pushed deeper than it was now the
 # accent is also warm: at #C6462F the two were a shade apart, and "armed"
 # has to be legible as *not* simply the accent again.
-REC = "#9B7232"
-REC_SOFT = "#FFF3E4"
+REC = "#A84314"
+REC_SOFT = "#FFF0E8"
 
 # The hero band. Coral first, which had the dialogs reading as warnings — a
 # red panel is a thing the eye is trained to treat as bad news, and "Apply
@@ -68,13 +60,13 @@ REC_SOFT = "#FFF3E4"
 # problem: a cool, high-chroma colour next to warm earth tones pulls the eye
 # like a foreign object, and every other surface in this app is warm.
 #
-# Olive-charcoal instead. Dark and grounded like the blue, warm like the
+# The logo's navy instead. Dark and grounded like the blue, warm like the
 # cream it sits on, and a neighbour of the accent on the wheel rather than
 # its opposite — so the orange and the band share a screen instead of
 # competing for it.
-HERO_FROM = "#3A3836"
-HERO_MID = "#2D2B2B"
-HERO_TO = "#201F1D"
+HERO_FROM = "#25345A"
+HERO_MID = "#1B2847"
+HERO_TO = "#141D33"
 
 # Ink for anything sitting on that band. The rule has been the same through
 # olive, clay and blue: stay in the ground's own family, because the
@@ -83,30 +75,30 @@ HERO_TO = "#201F1D"
 # dark, all three clear 4.5:1 over even its lightest end (6.77, 5.96, 4.70),
 # which the set used on clay did not: SKY_INK_SOFT was 3.07:1 there and the
 # "Back a step" link paid for it.
-SKY_INK = "#FFFDF8"       # titles, the brand, anything that leads
-SKY_INK_BODY = "#F1EEEA"  # a paragraph of lead, a link at rest
-SKY_INK_SOFT = "#D7D3D3"  # eyebrows, captions, window glyphs
+SKY_INK = "#FFFFFF"       # titles, the brand, anything that leads
+SKY_INK_BODY = "#EDF0F7"  # a paragraph of lead, a link at rest
+SKY_INK_SOFT = "#C9CFDD"  # eyebrows, captions, window glyphs
 
 # Card / icon-tile tints. The earlier design gives each mode a hue and keeps the card white.
-TINT_GREEN = "#FFF3E4"    # the accent tint; the name is load-bearing
-TINT_CLAY = "#F1EFEE"
-TINT_BLUE = "#EEEDEC"
-TINT_SAND = "#F6F0E4"
-TINT_ROSE = "#F3EEEA"
+TINT_GREEN = "#FFF0E8"    # the accent tint; the name is load-bearing
+TINT_CLAY = "#F1F2F5"
+TINT_BLUE = "#ECEEF4"
+TINT_SAND = "#FFF4EC"
+TINT_ROSE = "#F6F1F0"
 # ink that reads on each tint
 TINT_GREEN_INK = ACCENT   # it *is* the accent; spelled out, it drifted
-TINT_CLAY_INK = "#5E5A5A"
-TINT_BLUE_INK = "#5E5A5A"
-TINT_SAND_INK = "#7D5411"
-TINT_ROSE_INK = "#6E5A50"
+TINT_CLAY_INK = "#4B5265"
+TINT_BLUE_INK = "#4B5265"
+TINT_SAND_INK = "#8A3410"
+TINT_ROSE_INK = "#6E4A40"
 
 # Sidebar group grounds — the earlier design tints each nav group a different warm neutral.
-GROUP_OLIVE = "#F7F5F2"
-GROUP_OLIVE_LINE = "#E6E2DC"
-GROUP_SAND = "#F7F5F2"
-GROUP_SAND_LINE = "#E6E2DC"
-GROUP_CLAY = "#F7F5F2"
-GROUP_CLAY_LINE = "#E6E2DC"
+GROUP_OLIVE = "#F8F8FA"
+GROUP_OLIVE_LINE = "#E6E8ED"
+GROUP_SAND = "#F8F8FA"
+GROUP_SAND_LINE = "#E6E8ED"
+GROUP_CLAY = "#F8F8FA"
+GROUP_CLAY_LINE = "#E6E8ED"
 
 # Sage: the quiet half of the pairing. Green sits beside orange on the
 # wheel, so it supports the accent instead of arguing with it — success
@@ -121,11 +113,11 @@ BAD = "#A62A1A"
 
 # --- geometry --------------------------------------------------------------
 
-R_CARD = 4       # the big white cards
-R_PANEL = 4      # panels nested inside a card
-R_TILE = 4       # icon tiles, group grounds, inputs
-R_BTN = 3        # buttons
-R_CHIP = 3        # chips, small actions, keycaps
+R_CARD = 12       # the big white cards
+R_PANEL = 10      # panels nested inside a card
+R_TILE = 8       # icon tiles, group grounds, inputs
+R_BTN = 8        # buttons
+R_CHIP = 6        # chips, small actions, keycaps
 # A pill is "as round as the box is tall", which on the web is `border-radius:
 # 999px` and in Qt is nothing at all: a radius of half the height or more is
 # dropped on the floor, and the widget is painted square. That is why every
