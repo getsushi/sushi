@@ -28,14 +28,31 @@ from PyQt6.QtWidgets import QApplication  # noqa: E402
 
 OUT = ROOT / "docs" / "media" / "insane-mode.gif"
 WIDTH, HEIGHT, GIF_WIDTH = 1280, 800, 960
+#: How far Insane mode is scrolled so its queue fills the frame.
+QUEUE_SCROLL = 560
 
-JOBS = [  # (company, title, location)
-    ("Northwind Labs", "Backend Engineer", "Leeds"),
-    ("Quillfeather", "Platform Engineer", "London"),
-    ("Marlowe Freight", "Data Engineer", "Manchester"),
-    ("Tamberline", "Software Engineer, Payments", "Remote (UK)"),
-    ("Osprey & Vale", "Infrastructure Engineer", "Bristol"),
+# Invented employers and jobs; none of them exists.
+COMPANIES = [
+    "Northwind Labs", "Quillfeather", "Marlowe Freight", "Tamberline",
+    "Osprey & Vale", "Copperfield Health", "Lanternfish", "Harbourline",
+    "Bramble & Co", "Kestrel Analytics", "Fernway", "Saltmarsh Studio",
+    "Juniper Grid", "Cobalt Orchard", "Ravensgate", "Meridian Loom",
 ]
+TITLES = [
+    "Backend Engineer", "Platform Engineer", "Data Engineer",
+    "Software Engineer, Payments", "Infrastructure Engineer",
+    "Python Developer", "Software Engineer",
+]
+PLACES = ["London", "Leeds", "Manchester", "Remote (UK)", "Bristol",
+          "Edinburgh", "Dublin", "Berlin"]
+
+
+def job(i: int) -> tuple[str, str, str]:
+    title = TITLES[(i * 3) % len(TITLES)]
+    # Python in the title scores highest; a few of those keeps the list mixed.
+    if title == "Python Developer" and 14 <= i < 72:
+        title = TITLES[i % 5]
+    return COMPANIES[i % len(COMPANIES)], title, PLACES[(i * 5) % len(PLACES)]
 
 
 def main() -> int:
@@ -45,7 +62,7 @@ def main() -> int:
     logos.fetch = logos.cached_path = lambda *a, **k: None   # lettered tiles
     from sushi.config import Settings
     Settings.llm_enabled = property(lambda self: True)   # none is called
-    from sushi.extras import load_autoapply, save_autoapply
+    from sushi.extras import load_autoapply, note_applied, save_autoapply
     from sushi.models import Experience, Profile, Role
     from sushi.ui import theme
     from sushi.ui.fonts import DISPLAY, load_fonts
@@ -78,67 +95,85 @@ def main() -> int:
     window.resize(WIDTH, HEIGHT)
     window.show()
 
-    window.navigate("Home")
-    window.set_status("Add your CV to start.")
-    shot(2000)
-
     profile = Profile(
         full_name="Alex Morgan", email="alex@example.com",
-        headline="Software Engineer", skills=["Python", "SQL"],
-        experience=[Experience(company="Example Co", title="Engineer", start="2022")],
-        target_titles=[title for _, title, _ in JOBS],
+        headline="Software Engineer", skills=["Python", "SQL", "AWS"],
+        experience=[Experience(company="Example Co", title="Software Engineer",
+                               start="2022")],
+        target_titles=TITLES,
         target_locations=["United Kingdom", "Europe"])
     storage.save_profile(profile)
     storage.set_setting("cv_path", "sample-cv.pdf")
+    storage.set_setting("last_scan_at", str(time.time()))
     window._profile = storage.load_profile()
+    window._refresh_identity()
 
-    roles = [Role(company=c, title=t, location=where, score=30 - 3 * i,
-                  url=f"https://example.com/jobs/{i}",
-                  reasons=["Matches your Python and SQL experience"])
-             for i, (c, t, where) in enumerate(JOBS)]
-    # The pages read from the local job database, so the jobs go in there.
-    for i, r in enumerate(roles):
+    # Open vacancies go in the local job database, which the pages read.
+    # One board a job, each found a little earlier than the last, so equal
+    # scores do not list one company over and over.
+    for i in [*range(72), *range(100, 118)]:
+        company, title, where = job(i)
         jobsdb.store_board(
-            {"ats": "sample", "token": str(i), "name": r.company},
-            [{"url": r.url, "title": r.title, "location": r.location}],
-            profile=profile)
+            {"ats": "sample", "token": str(i), "name": company},
+            [{"url": f"https://example.com/jobs/{i}", "title": title,
+              "location": where}],
+            profile=profile, now=time.time() - i * 600)
+
+    # Today's applications: most sent, a few waiting for a check.
+    for i in range(100, 118):
+        company, title, where = job(i)
+        status = "needs_review" if i % 6 == 0 else "submitted"
+        app_id = storage.upsert_role(
+            Role(company=company, title=title, location=where, score=24,
+                 url=f"https://example.com/jobs/{i}"), status=status)
+        storage.set_status(app_id, status, "Filled, waiting for you"
+                           if status == "needs_review" else "Sent")
+    note_applied(15)
+
     window._load_feed()
-    window.navigate("Matches")
-    settle(2500)
-    window.set_status("5 jobs match your profile. Best first.")
-    shot(2600)
+    window.apps_changed.emit()
+    cfg = load_autoapply()
+    cfg.enabled, cfg.daily_cap = True, 25
+    save_autoapply(cfg)
+    window._autoapply_armed = True      # drawn as armed; no worker runs
+    window.refresh_chrome()
 
     window.navigate("Home")
-    shot(1800)
+    window._pages["Home"].on_show()
+    window.set_status(f"{job(0)[0]}: filling the form…")
+    shot(3000)
 
-    cfg = load_autoapply()
-    cfg.enabled, cfg.daily_cap = True, 10
-    save_autoapply(cfg)
-    window.refresh_chrome()
-    for done in range(4):
-        if done:
-            role = roles[done - 1]
-            app_id = storage.upsert_role(role, status="needs_review")
-            storage.set_status(app_id, "needs_review", "filled, waiting for you")
-        window._pages["Home"].on_show()
-        window.set_status(f"{roles[done].company}: filling the form…")
-        shot(1500)
+    window.navigate("Matches")
+    settle(2500)
+    window.set_status("Best matches first.")
+    shot(3000)
 
     window.navigate("Insane mode")
     page = window._pages["Insane mode"]
-    page._paint_rows([
-        {"key": str(i), "company": r.company, "title": r.title, "score": 0,
-         "state": "needs_review" if i < 3 else "queued",
-         "detail": "Filled, check and send" if i < 3 else "", "url": r.url}
-        for i, r in enumerate(roles)])
+    queue = []
+    for i in range(12):
+        company, title, _ = job(i)
+        state = "needs_review" if i < 3 else "queued"
+        queue.append({"key": str(i), "company": company, "title": title,
+                      "score": 0, "state": state, "url": "",
+                      "detail": "Filled, check and send" if i < 3 else ""})
+    page._paint_rows(queue)
     window.set_status("Three filled. Check each one before it is sent.")
-    settle(300)
+    settle(500)
     from PyQt6.QtWidgets import QScrollArea
     for area in page.findChildren(QScrollArea):
-        area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
-    shot(3200)
+        bar = area.verticalScrollBar()
+        bar.setValue(min(bar.maximum(), QUEUE_SCROLL))
+    shot(3000)
+
+    window.navigate("Applications")
+    window.set_status("18 applications today.")
+    shot(3000)
 
     images = [f for f, _ in frames]
+    preview = os.environ.get("GIF_FRAMES")
+    for n, image in enumerate(images if preview else []):
+        image.save(Path(preview) / f"frame{n}.png")
     images[0].save(OUT, save_all=True, append_images=images[1:], optimize=True,
                    duration=[ms for _, ms in frames], loop=0)
     print(f"wrote {OUT} ({len(images)} frames, {OUT.stat().st_size // 1024} KB)")
