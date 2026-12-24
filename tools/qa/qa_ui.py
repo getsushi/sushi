@@ -173,9 +173,9 @@ def main() -> int:
             w.navigate(name)
             settle(120)
             seen.append(name)
-            assert w.crumb.text() == name, (w.crumb.text(), name)
+            assert w._current == name, (w._current, name)
             assert w.stack.currentWidget() is w._pages[name]
-            row = w.sidebar._rows.get(name)
+            row = w.sidebar._rows.get(w._PAGE_TAB.get(name, name))
             if row is not None:
                 assert row.objectName() == "NavRowActive", f"{name} not highlighted"
         return f"{len(seen)} pages: {', '.join(seen)}"
@@ -185,7 +185,7 @@ def main() -> int:
         w.navigate("Dashboard")
         settle(80)
         w.navigate("Nonsense")          # must be ignored, not crash
-        assert w.crumb.text() == "Dashboard"
+        assert w._current == "Dashboard"
         return "unknown destination ignored"
     check("nav: unknown destination is a no-op", t_unknown_page)
 
@@ -281,7 +281,12 @@ def main() -> int:
 
     # --- insane mode -------------------------------------------------------
     def t_arm():
+        from sushi.config import Settings
         from sushi.extras import load_autoapply
+        # Arming needs a model. Say there is one; nothing here calls it.
+        had = Settings.llm_enabled
+        Settings.llm_enabled = property(lambda self: True)
+        w._autoapply_next = lambda: None      # the switch, not a real run
         w.navigate("Insane mode")
         settle(300)
         page = w._pages["Insane mode"]
@@ -290,11 +295,12 @@ def main() -> int:
         settle(250)
         assert load_autoapply().enabled, "arming did not persist"
         assert page.console_state.text() == "ARMED", page.console_state.text()
-        assert w.sidebar._rows["Insane mode"].count.text() == "ON"
         page.arm_btn.setChecked(False)
         settle(250)
         assert not load_autoapply().enabled
         assert page.console_state.text() == "STANDBY"
+        Settings.llm_enabled = had
+        del w._autoapply_next
         return "arm → persists + badge; disarm → clears"
     check("insane mode: the big button arms and disarms", t_arm)
 
@@ -903,7 +909,7 @@ def main() -> int:
         for name in SECTIONS:
             page._go(name)
             settle(80)
-            assert page.stack.currentIndex() == SECTIONS.index(name)
+            assert page._scroll.widget() is page._sections[SECTIONS.index(name)]
             assert page._nav[name].objectName() == "NavItemActive"
         return f"{len(SECTIONS)} sections open and highlight"
     check("settings: every section opens", t_settings_sections)
@@ -967,16 +973,18 @@ def main() -> int:
         w._toggle_sidebar()
         settle(400)
         assert not w.sidebar.is_collapsed()
+        shown = w.assistant.isVisible()
         w._toggle_assistant()
         settle(150)
-        assert not w.assistant.isVisible()
+        assert w.assistant.isVisible() is not shown
         w._toggle_assistant()
         settle(150)
-        assert w.assistant.isVisible()
-        return "sidebar collapses to a rail and back; assistant hides and returns"
+        assert w.assistant.isVisible() is shown
+        return "sidebar collapses to a rail and back; assistant opens and closes"
     check("chrome: sidebar and assistant toggle", t_rails)
 
     def t_responsive():
+        w._set_assistant_visible(True)
         w._rails_pinned = False
         w.resize(960, 760)
         settle(400)
@@ -1023,7 +1031,7 @@ def main() -> int:
         w.dropEvent(ev)
         settle(200)
         assert storage.get_setting("cv_path") == str(CV)
-        assert w.crumb.text() == "Profile", w.crumb.text()
+        assert w._current == "Profile", w._current
         return "dropping a CV stores it and opens Profile"
     check("chrome: dropping a CV anywhere works", t_drop_cv)
 

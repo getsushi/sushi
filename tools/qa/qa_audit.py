@@ -432,7 +432,8 @@ def main() -> int:
         # The scan hands roles over as it finds them now; _scan_done and its
         # slice-at-a-time sweep are gone, replaced by the database refresh.
         w.scan_found.emit([replace(r, url=r.url + "-fresh") for r in roles(3)])
-        settle(900)
+        # Finds are buffered for 1.5 seconds before they reach the feed.
+        settle(2200)
         assert launched, "a standing order slept through a new search"
         page.arm_btn.setChecked(False)
         settle(300)
@@ -624,6 +625,7 @@ def main() -> int:
     def p_chat_unknown_action():
         """An action with no handler must be visible, not silently dropped."""
         from PyQt6.QtWidgets import QPushButton
+        from PyQt6 import sip
         panel = w.assistant
         panel._offer_action("some_future_action", "")
         settle(150)
@@ -961,12 +963,20 @@ def main() -> int:
         ever wired, which is how most of this suite's findings started.
         """
         from PyQt6.QtWidgets import QPushButton
+        from PyQt6 import sip
+        from PyQt6.QtWidgets import QFileDialog
+        # A real file window would wait for a person and stall the run.
+        QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: ("", ""))
+        QFileDialog.getOpenFileNames = staticmethod(lambda *a, **k: ([], ""))
+        QFileDialog.getExistingDirectory = staticmethod(lambda *a, **k: "")
         skip_text = {"Forget all", "Restart onboarding", "Reset", "Delete",
                      "Refresh companies", "Sign in to Google",
                      "Sign in to LinkedIn", "Sign in to Greenhouse",
                      "Sign in to Workday", "Open the job page",
                      "Write a cover letter", "Fill it in Chrome",
-                     "Read the job", "Open"}
+                     "Read the job", "Open",
+                     "Add resume",   # opens a file window
+                     "Resume"}       # the tab already showing
         dead: list[str] = []
         clicked = 0
         for name in list(w._pages):
@@ -974,6 +984,8 @@ def main() -> int:
             settle(260)
             page = w._pages[name]
             for b in page.findChildren(QPushButton):
+                if sip.isdeleted(b):        # rebuilt by an earlier click
+                    continue
                 text = b.text().strip()
                 if not b.isEnabled() or not text or text in skip_text:
                     continue
@@ -1129,6 +1141,9 @@ def main() -> int:
         settle(200)
         chips = page.loc_picker._place_btns
         assert set(chips) == {'any', 'remote', 'hybrid', 'onsite'}, chips
+        # The chips combine, so start from 'any', which clears the others.
+        page.loc_picker._place_btns['any'].click()
+        settle(150)
         page.loc_picker._place_btns['onsite'].click()
         settle(250)
         assert storage.load_profile().workplace == 'onsite', (
@@ -1361,7 +1376,7 @@ def main() -> int:
             f"{page.table.rowCount()} vs {total}")
         assert page.active_filters() == 0, page.active_filters()
         assert "Updated" in page.updated_lbl.text() \
-            or "Not scanned" in page.updated_lbl.text(), page.updated_lbl.text()
+            or "Never scanned" in page.updated_lbl.text(), page.updated_lbl.text()
         return "; ".join(tried) + "; cleared back to " + str(total)
     check("All jobs: the filters narrow and clear", p_filters_narrow)
 
