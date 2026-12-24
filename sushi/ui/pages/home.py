@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (QBoxLayout, QFrame, QHBoxLayout, QLabel, QLineEdit,
 from ... import learning, storage
 from ...extras import applied_today, load_autoapply, save_autoapply
 from .. import theme
+from ..brand import SushiMark
 from ..components import ElidedLabel, Switch, button, card
 from .base import Page, scroll_page
 
@@ -140,6 +141,26 @@ class HomePage(Page):
         outer.addWidget(scroll)
         lay.setSpacing(28)
 
+        # --- first run ------------------------------------------------------
+        # Without a CV there is nothing to count, so say what to do instead
+        # of showing three zeros.
+        self.start = card("Card", margins=(32, 30, 32, 30), spacing=6)
+        sr = QHBoxLayout()
+        sr.setSpacing(24)
+        sr.addWidget(SushiMark(64), 0, Qt.AlignmentFlag.AlignVCenter)
+        sv = QVBoxLayout()
+        sv.setSpacing(4)
+        sv.addWidget(_text("Add your CV to start", 32, theme.INK, display=True))
+        sv.addWidget(_text("Sushi reads it once, finds jobs that fit you and "
+                           "helps you apply. It stays on this computer.",
+                           theme.SIZE_SMALL + 1, theme.MUTED))
+        sr.addLayout(sv, 1)
+        self.start_btn = button("Add your CV", "Primary", self._add_cv)
+        sr.addWidget(self.start_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.start.layout().addLayout(sr)
+        self.start.hide()
+        lay.addWidget(self.start)
+
         # --- Insane Mode ----------------------------------------------------
         self.mode = card("Card", margins=(28, 26, 28, 26), spacing=0)
         row = QHBoxLayout()
@@ -180,7 +201,9 @@ class HomePage(Page):
         lay.addWidget(self.mode)
 
         # --- three numbers --------------------------------------------------
-        stats = QHBoxLayout()
+        self.stats_box = _plain(QWidget())
+        stats = QHBoxLayout(self.stats_box)
+        stats.setContentsMargins(0, 0, 0, 0)
         stats.setSpacing(20)
         b1, self.n_matches, self.c_matches = _stat()
         b2, self.n_sent, self.c_sent = _stat()
@@ -190,7 +213,7 @@ class HomePage(Page):
         for b, where in ((b1, "Matches"), (b2, "Applications"), (b3, "Applications")):
             _clickable(b, lambda w=where: self.app.navigate(w))
             stats.addWidget(b, 1)
-        lay.addLayout(stats)
+        lay.addWidget(self.stats_box)
 
         # --- Manual: matches waiting ----------------------------------------
         self.ready = card("Card", margins=(28, 24, 28, 24), spacing=0)
@@ -221,7 +244,9 @@ class HomePage(Page):
         self.needs_box = QWidget()
         self.needs_box.hide()
         self.needs_host = QVBoxLayout(self.needs_box)
-        cols = QVBoxLayout()
+        self.sent_box = _plain(QWidget())
+        cols = QVBoxLayout(self.sent_box)
+        cols.setContentsMargins(0, 0, 0, 0)
         cols.setSpacing(0)
         cols.addWidget(_section_head(
             "Sent today", action=button("See all", "Link",
@@ -229,7 +254,7 @@ class HomePage(Page):
         self.sent_host = QVBoxLayout()
         self.sent_host.setSpacing(0)
         cols.addLayout(self.sent_host)
-        lay.addLayout(cols)
+        lay.addWidget(self.sent_box)
         self._cols = None
         lay.addStretch(1)
 
@@ -259,6 +284,10 @@ class HomePage(Page):
         self._render_numbers()
         self._render_needs()
         self._render_sent()
+
+    def _add_cv(self) -> None:
+        self.app.navigate("Profile")
+        self.app._pages["Profile"]._pick_cv()
 
     def _render_mode(self) -> None:
         cfg = load_autoapply()
@@ -297,6 +326,11 @@ class HomePage(Page):
         counts = storage.counts_by_status()
         self.n_needs.setText(str(counts.get("needs_review", 0)))
         top = self.app.matches[0] if self.app.matches else None
+        fresh = (not storage.get_setting("cv_path", "") and not n
+                 and not any(counts.values()))
+        self.start.setVisible(fresh)
+        for w in (self.mode, self.stats_box, self.sent_box):
+            w.setVisible(not fresh)
         show = bool(n) and not cfg.enabled
         self.ready.setVisible(show)
         if show:
