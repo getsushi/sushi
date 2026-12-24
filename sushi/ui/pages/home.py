@@ -74,7 +74,7 @@ def _text(text: str, size: int, colour: str, display: bool = False) -> QLabel:
         # on the widget, and titles came out at body size.
         lbl.setStyleSheet(f"color:{colour};background:transparent;"
                           f"font-family:'{theme.DISPLAY_FONT}';font-size:{size}px;"
-                          "font-weight:500;")
+                          "font-weight:600;")
     else:
         lbl.setStyleSheet(f"color:{colour};font-size:{size}px;background:transparent;")
     return lbl
@@ -95,7 +95,7 @@ def _section_head(title: str, hint: str = "", action=None) -> QWidget:
     v.setContentsMargins(0, 0, 0, 0)
     v.setSpacing(10)
     row = QHBoxLayout()
-    row.addWidget(_text(title, 26, theme.INK, display=True), 1)
+    row.addWidget(_text(title, 20, theme.INK, display=True), 1)
     if hint:
         h = _text(hint, theme.SIZE_SMALL, theme.MUTED)
         h.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
@@ -112,7 +112,7 @@ def _stat() -> tuple[QFrame, QLabel, QLabel]:
     box = card("Card", margins=(24, 22, 24, 22), spacing=6)
     num = QLabel("0")
     num.setStyleSheet(f"color:{theme.INK};background:transparent;border:none;"
-                      f"font-family:'{theme.DISPLAY_FONT}';font-size:46px;")
+                      f"font-family:'{theme.DISPLAY_FONT}';font-size:40px;font-weight:600;")
     cap = QLabel("")
     cap.setStyleSheet(f"color:{theme.MUTED};font-size:{theme.SIZE_SMALL + 1}px;"
                       "background:transparent;border:none;")
@@ -139,7 +139,14 @@ class HomePage(Page):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(scroll)
-        lay.setSpacing(28)
+        lay.setSpacing(20)
+
+        head = QVBoxLayout()
+        head.setSpacing(2)
+        head.addWidget(_text("Home", theme.SIZE_SMALL, theme.MUTED))
+        self.greeting = _text("Good to see you", 30, theme.INK, display=True)
+        head.addWidget(self.greeting)
+        lay.addLayout(head)
 
         # --- first run ------------------------------------------------------
         # Without a CV there is nothing to count, so say what to do instead
@@ -150,7 +157,7 @@ class HomePage(Page):
         sr.addWidget(SushiMark(64), 0, Qt.AlignmentFlag.AlignVCenter)
         sv = QVBoxLayout()
         sv.setSpacing(4)
-        sv.addWidget(_text("Add your CV to start", 32, theme.INK, display=True))
+        sv.addWidget(_text("Add your CV to start", 24, theme.INK, display=True))
         sv.addWidget(_text("Sushi reads it once, finds jobs that fit you and "
                            "helps you apply. It stays on this computer.",
                            theme.SIZE_SMALL + 1, theme.MUTED))
@@ -170,7 +177,7 @@ class HomePage(Page):
         row.addWidget(self.switch, 0, Qt.AlignmentFlag.AlignVCenter)
         words = QVBoxLayout()
         words.setSpacing(4)
-        self.mode_title = _text("Insane Mode is off", 32, theme.INK, display=True)
+        self.mode_title = _text("Insane Mode is off", 22, theme.INK, display=True)
         sub = QHBoxLayout()
         sub.setSpacing(0)
         self.mode_sub = ElidedLabel("")
@@ -220,7 +227,7 @@ class HomePage(Page):
         rr = QHBoxLayout()
         rv = QVBoxLayout()
         rv.setSpacing(4)
-        self.ready_title = _text("", 26, theme.INK, display=True)
+        self.ready_title = _text("", 20, theme.INK, display=True)
         # Elided, not wrapped: a title like "Engineer 1/2/3 - Grafana/Bash/…"
         # has nowhere to break, and its full width pushed the page past the
         # window's right edge.
@@ -280,6 +287,9 @@ class HomePage(Page):
     def on_show(self) -> None:
         if not self._built:
             return
+        profile = storage.load_profile()
+        first = (profile.full_name.split() or [""])[0] if profile else ""
+        self.greeting.setText(f"Good to see you, {first}" if first else "Good to see you")
         self._render_mode()
         self._render_numbers()
         self._render_needs()

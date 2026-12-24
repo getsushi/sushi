@@ -489,6 +489,7 @@ class MainWindow(QWidget):
 
     def _build_shell(self) -> QWidget:
         shell = QWidget()
+        shell.setObjectName("Shell")
         outer = QVBoxLayout(shell)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -533,9 +534,14 @@ class MainWindow(QWidget):
         # bottom of the content column only: the sidebar keeps its full height.
         centre.addWidget(self._status_line())
 
-        cw = QWidget()
+        # The raised, rounded stage inside the tinted frame. The margin keeps
+        # the pages' own backgrounds off its corners.
+        cw = QFrame()
+        cw.setObjectName("Stage")
+        centre.setContentsMargins(5, 5, 5, 5)
         cw.setLayout(centre)
         root.addWidget(cw, 1)
+        root.setContentsMargins(0, 0, 8, 8)
 
         self.assistant = AssistantPanel(self.assistant_context, self._run_action,
                                         on_close=self._toggle_assistant)

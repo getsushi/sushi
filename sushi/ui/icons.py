@@ -287,7 +287,7 @@ def _star(cx: float, cy: float, r: float) -> QPainterPath:
 _cache: dict[tuple, QPixmap] = {}
 
 
-def pixmap(name: str, size: int = 20, colour: str = "#686864",
+def pixmap(name: str, size: int = 20, colour: str = "#6E5A52",
            stroke: float = STROKE, ratio: float = 0.0) -> QPixmap:
     """Render an icon. Cached, because rows of them repaint constantly.
 
@@ -335,7 +335,7 @@ def pixmap(name: str, size: int = 20, colour: str = "#686864",
     return out
 
 
-def icon(name: str, size: int = 18, colour: str = "#686864",
+def icon(name: str, size: int = 18, colour: str = "#6E5A52",
          stroke: float = STROKE) -> QIcon:
     """A QIcon for buttons and anything else that takes one."""
     return QIcon(pixmap(name, size, colour, stroke))

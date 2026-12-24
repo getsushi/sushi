@@ -198,11 +198,11 @@ class Sidebar(QFrame):
         bl.setSpacing(10)
         from .brand import SushiMark
         bl.addStretch(0)            # takes the slack in the rail, centring the logo
-        bl.addWidget(SushiMark(30), 0, Qt.AlignmentFlag.AlignVCenter)
+        bl.addWidget(SushiMark(26), 0, Qt.AlignmentFlag.AlignVCenter)
         word = QLabel("Sushi")
         word.setStyleSheet(f"color:{theme.INK};background:transparent;"
-                           f"font-family:'{theme.DISPLAY_FONT}';font-size:28px;"
-                           "font-weight:500;")
+                           f"font-family:'{theme.DISPLAY_FONT}';font-size:19px;"
+                           "font-weight:600;")
         bl.addWidget(word)
         bl.addStretch(1)
         self._brand_word = word
@@ -221,6 +221,12 @@ class Sidebar(QFrame):
         rr.addStretch(1)
         bv.addLayout(rr)
         bv.setSpacing(6)
+
+        jobs = QLabel("JOBS")
+        jobs.setStyleSheet(f"color:{theme.FAINT};background:transparent;font-size:11px;"
+                           "font-weight:600;letter-spacing:1px;padding:0 14px;")
+        bv.addWidget(jobs)
+        self._labels.append(jobs)
 
         self._groups: list[_Group] = []
         for title, items in (("", NAV),):
@@ -418,7 +424,7 @@ class Avatar(QLabel):
         self.setFixedSize(size, size)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setStyleSheet(
-            f"background:{theme.LINE_2};color:{theme.INK};"
+            f"background:{theme.ACCENT_SOFT};color:{theme.ACCENT_DEEP};"
             f"border-radius:{size // 2}px;font-weight:600;font-size:13px;")
         self.set_name(name)
 

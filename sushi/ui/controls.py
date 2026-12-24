@@ -173,9 +173,9 @@ BTN_GAP = 3
 GLYPH_PX = 14
 GLYPH_BOX = 12          # the SVG viewBox the paths were authored in
 GLYPH_STROKE = 1.2
-GLYPH_INK = "#3A3A36"
-HOVER_BG = "#E7E7DF"
-CLOSE_BG = "#D64B3F"
+GLYPH_INK = "#2B1A16"
+HOVER_BG = "#E6DBC8"
+CLOSE_BG = "#B3261E"
 
 
 class WindowButton(QAbstractButton):

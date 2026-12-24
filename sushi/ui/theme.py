@@ -1,104 +1,80 @@
-"""Visual style — Sushi's design language, ported to Sushi.
+"""Visual style: the Sushi app's design tokens, expressed for Qt.
 
-Lifted from `D:\\Ammar\\typing_avo` (the the earlier design / Whisvo desktop app): the
-same cream-and-paper palette, the same olive accent, the same generous radii,
-the same serif display face over a plain system sans. Where the earlier design's web layer
-could use a CSS custom property there is a constant here with the same role.
+The colours, radii and display face match the Sushi desktop app and
+sushijobs.cc: a cream ground, soy-brown ink, and the salmon from the logo.
 
-Three things the earlier design's HTML layer gets for free and Qt does not:
+Qt needs two things done differently from CSS:
 
-- **Hairlines.** the earlier design draws every border as `box-shadow: inset 0 0 0 .5px`, which
-  Qt Style Sheets have no equivalent for. They become 1px borders in the same
-  colour; at Windows' usual scaling the difference is not visible.
-- **Tracking.** the earlier design tracks almost all type at -.02em. QSS has no
-  `letter-spacing`, so tracking is applied through QFont in :func:`display_font`
-  and friends, and the helpers in ``components.py`` use them.
-- **The display face.** the earlier design sets titles in Fraunces, which is not installed on
-  Windows. :func:`ui.fonts.load_fonts` registers it if the file is dropped into
-  ``sushi/assets/fonts``; without it the stack falls back to Georgia, which is
-  metrically close enough that the layout holds.
+- **Hairlines and radii.** Borders are 1px in QSS, and a radius of half a
+  widget's height or more is dropped, so pills state theirs per height.
+- **Tracking.** QSS has no ``letter-spacing``, so it is applied through QFont
+  in :func:`display_font` and friends.
 
-Legacy names (``LIME``, ``DEEP``, ``TINT_PINK``…) are kept because pages import
-them directly. They now resolve to this palette.
+Legacy names (``LIME``, ``DEEP``, ``TINT_PINK``) are kept because pages import
+them directly. They resolve to this palette.
 """
 from __future__ import annotations
 
 from PyQt6.QtGui import QFont
 
-# --- palette (from the earlier design) ---------------------------------------------
+# --- palette (the Sushi app's tokens) ----------------------------------------
+CHROME = "#EFE6D6"        # the window frame: title bar and sidebar
+CHROME_HOVER = "#E6DBC8"
 
-BG = "#F6F6F8"            # paper — the app background
-SURFACE = "#FFFFFF"       # cards
-SURFACE_2 = "#EEEFF2"     # sunken fills, segmented tracks, hover
-SURFACE_3 = "#E4E6EB"     # deepest neutral fill
-LINE = "#E9EAEE"          # hairline
-LINE_2 = "#DEE0E6"        # hairline, one step stronger (card edges)
-LINE_3 = "#B9BDC8"        # keycaps, pressed edges
+BG = "#F7F1E6"            # paper — the app background
+SURFACE = "#FBF7EF"       # cards
+SURFACE_2 = "#EFE5D4"     # sunken fills, segmented tracks, hover
+SURFACE_3 = "#E6DBC8"     # deepest neutral fill
+LINE = "#EBE0CF"          # hairline
+LINE_2 = "#E2D5C1"        # hairline, one step stronger (card edges)
+LINE_3 = "#D0BEA4"        # keycaps, pressed edges
 
-INK = "#15213B"           # body text
-MUTED = "#565D6F"         # secondary text
-FAINT = "#80879A"         # tertiary text / captions
+INK = "#2B1A16"           # body text
+MUTED = "#6E5A52"         # secondary text
+FAINT = "#80685F"         # tertiary text / captions
 
-# The one saturated colour: the salmon in the logo, taken deep enough that
-# white text on it passes WCAG AA (4.5:1).
-ACCENT = "#C4501B"        # the logo's salmon, deepened
-ACCENT_HOVER = "#A84314"
-ACCENT_SOFT = "#FFF0E8"   # wash behind selected nav, pills
-ACCENT_LINE = "#F6C3A6"   # the wash's edge
-ACCENT_DEEP = "#8A3410"   # text on the wash
-ACCENT_INK = "#FFFFFF"    # text on solid accent
+# The one saturated colour: the salmon in the logo, as the Sushi app uses it.
+ACCENT = "#D9573A"        # the logo's salmon
+ACCENT_HOVER = "#C24A30"
+ACCENT_SOFT = "#F6D9CD"   # wash behind selected nav, pills
+ACCENT_LINE = "#EDBBA8"   # the wash's edge
+ACCENT_DEEP = "#8F2F1B"   # text on the wash
+ACCENT_INK = "#FFFAF3"    # text on solid accent
 
-# Insane mode's "hot" and every error. Pushed deeper than it was now the
-# accent is also warm: at #C6462F the two were a shade apart, and "armed"
-# has to be legible as *not* simply the accent again.
-REC = "#A84314"
-REC_SOFT = "#FFF0E8"
+# Errors, and Insane mode's "hot".
+REC = "#B3261E"
+REC_SOFT = "#F8E3DF"
 
-# The hero band. Coral first, which had the dialogs reading as warnings — a
-# red panel is a thing the eye is trained to treat as bad news, and "Apply
-# with Sushi?" is not. Then blue, which fixed that and introduced a worse
-# problem: a cool, high-chroma colour next to warm earth tones pulls the eye
-# like a foreign object, and every other surface in this app is warm.
-#
-# The logo's navy instead. Dark and grounded like the blue, warm like the
-# cream it sits on, and a neighbour of the accent on the wheel rather than
-# its opposite — so the orange and the band share a screen instead of
-# competing for it.
-HERO_FROM = "#25345A"
-HERO_MID = "#1B2847"
-HERO_TO = "#141D33"
+# The dark band behind dialogs and onboarding: the logo's soy brown, with warm
+# cream inks on it.
+HERO_FROM = "#43291F"
+HERO_MID = "#2F1C17"
+HERO_TO = "#22130F"
 
-# Ink for anything sitting on that band. The rule has been the same through
-# olive, clay and blue: stay in the ground's own family, because the
-# alternative is the muddy seam you get where two hues meet. The ground is
-# a warm neutral again, so these are warm again — and because the band is
-# dark, all three clear 4.5:1 over even its lightest end (6.77, 5.96, 4.70),
-# which the set used on clay did not: SKY_INK_SOFT was 3.07:1 there and the
-# "Back a step" link paid for it.
-SKY_INK = "#FFFFFF"       # titles, the brand, anything that leads
-SKY_INK_BODY = "#EDF0F7"  # a paragraph of lead, a link at rest
-SKY_INK_SOFT = "#C9CFDD"  # eyebrows, captions, window glyphs
+SKY_INK = "#FFFAF3"       # titles, the brand, anything that leads
+SKY_INK_BODY = "#F3EADD"  # a paragraph of lead, a link at rest
+SKY_INK_SOFT = "#D8C8B2"  # eyebrows, captions, window glyphs
 
 # Card / icon-tile tints. The earlier design gives each mode a hue and keeps the card white.
-TINT_GREEN = "#FFF0E8"    # the accent tint; the name is load-bearing
-TINT_CLAY = "#F1F2F5"
-TINT_BLUE = "#ECEEF4"
-TINT_SAND = "#FFF4EC"
-TINT_ROSE = "#F6F1F0"
+TINT_GREEN = "#F6D9CD"    # the accent tint; the name is load-bearing
+TINT_CLAY = "#EFE5D4"
+TINT_BLUE = "#F1E9DB"
+TINT_SAND = "#F9E7DC"
+TINT_ROSE = "#F5E4DD"
 # ink that reads on each tint
 TINT_GREEN_INK = ACCENT   # it *is* the accent; spelled out, it drifted
-TINT_CLAY_INK = "#4B5265"
-TINT_BLUE_INK = "#4B5265"
-TINT_SAND_INK = "#8A3410"
+TINT_CLAY_INK = "#5C4A43"
+TINT_BLUE_INK = "#5C4A43"
+TINT_SAND_INK = "#8F2F1B"
 TINT_ROSE_INK = "#6E4A40"
 
 # Sidebar group grounds — the earlier design tints each nav group a different warm neutral.
-GROUP_OLIVE = "#F8F8FA"
-GROUP_OLIVE_LINE = "#E6E8ED"
-GROUP_SAND = "#F8F8FA"
-GROUP_SAND_LINE = "#E6E8ED"
-GROUP_CLAY = "#F8F8FA"
-GROUP_CLAY_LINE = "#E6E8ED"
+GROUP_OLIVE = "#FBF7EF"
+GROUP_OLIVE_LINE = "#E2D5C1"
+GROUP_SAND = "#FBF7EF"
+GROUP_SAND_LINE = "#E2D5C1"
+GROUP_CLAY = "#FBF7EF"
+GROUP_CLAY_LINE = "#E2D5C1"
 
 # Sage: the quiet half of the pairing. Green sits beside orange on the
 # wheel, so it supports the accent instead of arguing with it — success
@@ -109,12 +85,12 @@ GROUP_CLAY_LINE = "#E6E8ED"
 SAGE = "#87A878"          # dots and bars; the in-page pill mirrors it
 GOOD = "#5C7A4F"          # success *text*
 WARN = "#A8761A"
-BAD = "#A62A1A"
+BAD = "#B3261E"
 
 # --- geometry --------------------------------------------------------------
 
-R_CARD = 12       # the big white cards
-R_PANEL = 10      # panels nested inside a card
+R_CARD = 14       # the big white cards
+R_PANEL = 11      # panels nested inside a card
 R_TILE = 8       # icon tiles, group grounds, inputs
 R_BTN = 8        # buttons
 R_CHIP = 6        # chips, small actions, keycaps
@@ -174,14 +150,14 @@ _PAD_CHIP = 7
 # back to a face with no glyphs, which renders the entire app as tofu boxes.
 # So the fallback chain lives in these lists, which QFont.setFamilies does
 # honour, and `resolve_families` picks the one real name the stylesheet gets.
-DISPLAY_FAMILIES = ["Cormorant Garamond", "Fraunces", "Source Serif 4", "Georgia", "Times New Roman"]
+DISPLAY_FAMILIES = ["Bricolage Grotesque", "Segoe UI", "Helvetica Neue", "Arial"]
 # Deliberately *not* "Segoe UI Variable Text". Windows lists it, and asking
 # for it by name resolves fine — but routed through a stylesheet Qt maps it to
 # the internal face "Segoe UI Variable 65" and renders Tahoma, which is wider
 # and heavier and was quietly the body face of the whole app. Plain Segoe UI
 # ships with every Windows since Vista and is what the earlier design's own stack falls back
 # to anyway.
-BODY_FAMILIES = ["Lora", "Segoe UI", "Inter", "Helvetica Neue", "Arial"]
+BODY_FAMILIES = ["Inter", "Segoe UI", "Helvetica Neue", "Arial"]
 # Metadata — "via Greenhouse", a salary band, "autonomous v3.4", the model
 # line under the chat — is set in mono. It is the design's way of marking the
 # difference between prose the app wrote and facts it is reporting.
@@ -196,7 +172,7 @@ MONO_FONT = "Consolas"
 
 SIZE_MICRO = 11
 SIZE_SMALL = 13
-SIZE_BODY = 16      # The earlier design's body size — larger than a typical desktop app
+SIZE_BODY = 14      # the Sushi app's body size
 SIZE_H3 = 16
 SIZE_H2 = 20
 SIZE_H1 = 28        # the Fraunces title size used on every screen
@@ -207,7 +183,7 @@ _TRACK_TIGHT = 97
 _TRACK_DISPLAY = 98
 
 
-def display_font(size: int = SIZE_H1, weight: int = 400) -> QFont:
+def display_font(size: int = SIZE_H1, weight: int = 600) -> QFont:
     """The Fraunces title face. Light weight, tight tracking — never bold."""
     f = QFont()
     f.setFamilies(DISPLAY_FAMILIES)
@@ -400,8 +376,8 @@ QWidget {{
 QLabel {{ background: transparent; }}
 
 /* typography — serif display over plain sans body */
-QLabel#H1 {{ font-family: {DISPLAY_FONT}; font-size: {SIZE_H1}px; font-weight: 400; color: #000000; }}
-QLabel#H2 {{ font-family: {DISPLAY_FONT}; font-size: {SIZE_H2}px; font-weight: 400; color: #000000; }}
+QLabel#H1 {{ font-family: {DISPLAY_FONT}; font-size: {SIZE_H1}px; font-weight: 600; color: {INK}; }}
+QLabel#H2 {{ font-family: {DISPLAY_FONT}; font-size: {SIZE_H2}px; font-weight: 600; color: {INK}; }}
 QLabel#H3 {{ font-size: {SIZE_H3}px; font-weight: 600; color: {INK}; }}
 QLabel#Hero {{ font-size: {SIZE_HERO}px; font-weight: 600; color: {SKY_INK}; }}
 QLabel#HeroBody {{ font-size: 15px; color: {SKY_INK_BODY}; }}
@@ -446,8 +422,11 @@ QFrame#TintBlue {{ background: {SURFACE}; border: 1px solid {LINE_2}; border-rad
 QFrame#Selected {{ background: {SURFACE}; border: 2px solid {ACCENT}; border-radius: {R_CARD}px; }}
 QFrame#Rail {{ background: {SURFACE}; border-right: 1px solid {LINE_2}; }}
 QFrame#RailRight {{ background: {SURFACE}; border-left: 1px solid {LINE_2}; }}
-QFrame#Sidebar {{ background: {SURFACE}; border-right: 1px solid {LINE_2}; }}
-QFrame#TopBar {{ background: {BG}; border: none; }}
+QFrame#Sidebar {{ background: {CHROME}; border: none; }}
+QFrame#Sidebar QScrollArea, QFrame#Sidebar QScrollArea QWidget#qt_scrollarea_viewport {{ background: {CHROME}; }}
+QWidget#Shell {{ background: {CHROME}; }}
+QFrame#Stage {{ background: {BG}; border: 1px solid {LINE_2}; border-radius: {R_CARD}px; }}
+QFrame#TopBar {{ background: {CHROME}; border: none; }}
 QFrame#Divider {{ background: {LINE}; max-height: 1px; min-height: 1px; border: none; }}
 /* a nav group's tinted ground */
 QFrame#GroupOlive {{ background: {GROUP_OLIVE}; border: 1px solid {GROUP_OLIVE_LINE}; border-radius: {R_TILE}px; }}
@@ -470,10 +449,10 @@ QPushButton {{
 QPushButton:hover {{ background: {SURFACE_2}; }}
 QPushButton:disabled {{ color: {FAINT}; background: {SURFACE_2}; border-color: {LINE}; }}
 
-QPushButton#Primary {{ background: transparent; color: {ACCENT_DEEP}; border: 1px solid {ACCENT}; font-weight: 500; }}
-QPushButton#Primary:hover {{ background: {ACCENT_SOFT}; border-color: {ACCENT_HOVER}; }}
-QPushButton#Primary:pressed {{ background: {ACCENT_SOFT}; border-color: {ACCENT_DEEP}; padding-top: 1px; }}
-QPushButton#Primary:disabled {{ background: transparent; border-color: {LINE_2}; color: {FAINT}; }}
+QPushButton#Primary {{ background: {ACCENT}; color: {ACCENT_INK}; border: 1px solid {ACCENT}; font-weight: 600; }}
+QPushButton#Primary:hover {{ background: {ACCENT_HOVER}; border-color: {ACCENT_HOVER}; }}
+QPushButton#Primary:pressed {{ background: {ACCENT_HOVER}; border-color: {ACCENT_DEEP}; padding-top: {_PAD_CONTROL + 1}px; padding-bottom: {_PAD_CONTROL - 1}px; }}
+QPushButton#Primary:disabled {{ background: {SURFACE_3}; border-color: {LINE}; color: {FAINT}; }}
 
 QPushButton#Accent {{ background: {ACCENT}; color: {ACCENT_INK}; border: 1px solid {ACCENT}; font-weight: 600; }}
 QPushButton#Accent:hover {{ background: {ACCENT_HOVER}; border-color: {ACCENT_HOVER}; }}
@@ -482,7 +461,7 @@ QPushButton#Accent:disabled {{ background: {SURFACE_3}; border-color: {LINE}; co
 /* kept under its historical name because pages import it; it is the accent
    button, and the accent is now the earlier design's olive rather than Clay's lime. */
 QPushButton#Lime {{ background: {ACCENT_SOFT}; color: {ACCENT_DEEP}; border: 1px solid {ACCENT_LINE}; border-radius: {R_PILL}px; padding: {_PAD_CONTROL}px 18px; font-weight: 600; }}
-QPushButton#Lime:hover {{ background: #E4E9D2; }}
+QPushButton#Lime:hover {{ background: {ACCENT_LINE}; }}
 
 QPushButton#Ghost {{ background: transparent; border: none; color: {MUTED}; padding: 8px 12px; }}
 QPushButton#Ghost:hover {{ color: {INK}; background: {SURFACE_2}; border-radius: {R_BTN}px; }}
@@ -493,7 +472,7 @@ QPushButton#Ghost:disabled {{ color: {LINE_3}; background: transparent; }}
    because as the primary of a pair it has to carry the same weight as the
    Primary it replaces. */
 QPushButton#DangerSolid {{ background: {REC}; color: {ACCENT_INK}; border: 1px solid {REC}; font-weight: 600; }}
-QPushButton#DangerSolid:hover {{ background: #8E2416; border-color: #8E2416; }}
+QPushButton#DangerSolid:hover {{ background: #8F1F18; border-color: #8F1F18; }}
 
 QPushButton#Danger {{ background: transparent; color: {REC}; border: 1px solid {LINE_3}; }}
 QPushButton#Danger:hover {{ border-color: {REC}; background: {REC_SOFT}; }}
@@ -513,8 +492,8 @@ QPushButton#ChipActive {{ background: {ACCENT_SOFT}; border: 1px solid {ACCENT_L
 /* A Primary at chip height, for a row of actions in a section header. A
    40px black button beside a 32px chip is the pair looking like a mistake —
    same row, same job, two sizes. */
-QPushButton#ChipPrimary {{ background: {INK}; color: {ACCENT_INK}; border: 1px solid {INK}; border-radius: {R_CHIP}px; padding: {_PAD_CHIP}px 16px; min-height: {H_CHIP - 2 * _PAD_CHIP - 2}px; font-size: {SIZE_SMALL}px; font-weight: 600; }}
-QPushButton#ChipPrimary:hover {{ background: #3A3A36; border-color: #3A3A36; }}
+QPushButton#ChipPrimary {{ background: {ACCENT}; color: {ACCENT_INK}; border: 1px solid {ACCENT}; border-radius: {R_CHIP}px; padding: {_PAD_CHIP}px 16px; min-height: {H_CHIP - 2 * _PAD_CHIP - 2}px; font-size: {SIZE_SMALL}px; font-weight: 600; }}
+QPushButton#ChipPrimary:hover {{ background: {ACCENT_HOVER}; border-color: {ACCENT_HOVER}; }}
 QPushButton#ChipPrimary:disabled {{ background: {SURFACE_3}; border-color: {LINE}; color: {FAINT}; }}
 
 QPushButton#Link {{ background: transparent; border: none; color: {MUTED}; padding: 2px 6px; font-size: {SIZE_SMALL}px; font-weight: 500; }}
@@ -529,11 +508,11 @@ QPushButton#IconBtnOn {{ background: {SURFACE_2}; border: none; border-radius: {
 /* sidebar rows. A row is a frame rather than a button because it carries an
    icon tile, a label and a count; QPushButton cannot host child widgets. */
 QFrame#NavRow {{ background: transparent; border: none; border-radius: {R_BTN}px; }}
-QFrame#NavRow:hover {{ background: {SURFACE_2}; }}
+QFrame#NavRow:hover {{ background: {CHROME_HOVER}; }}
 /* Selected is the solid accent, with the row's type and glyph inverted to
    cream. A wash reads as a hover state on a white group — you have to look
    twice to find where you are — and an outline reads as neither. */
-QFrame#NavRowActive {{ background: {SURFACE_2}; border: 1px solid {SURFACE_2}; border-radius: {R_BTN}px; }}
+QFrame#NavRowActive {{ background: {SURFACE}; border: 1px solid {LINE_2}; border-radius: {R_BTN}px; }}
 QFrame#NavRow QLabel, QFrame#NavRowActive QLabel {{ background: transparent; }}
 QLabel#NavLabel {{ font-size: {SIZE_BODY}px; color: {INK}; font-weight: 400; }}
 QLabel#NavLabelActive {{ font-size: {SIZE_BODY}px; color: {INK}; font-weight: 600; }}
@@ -941,7 +920,7 @@ def score_tint(score: int) -> str:
 
 DEEP = ACCENT_DEEP
 LIME = ACCENT_SOFT
-LIME_HOVER = "#E4E9D2"
+LIME_HOVER = ACCENT_LINE
 LIME_INK = ACCENT_DEEP
 CREDIT = INK
 TINT_YELLOW = TINT_SAND
