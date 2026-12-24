@@ -1877,7 +1877,7 @@ class MainWindow(QWidget):
         auto_cl = asettings.auto_cover_letter
 
         from ..autofill import (AutofillError, fill_application, fill_directly,
-                                resume_rule)
+                                merge_passes, resume_rule)
 
         fill_mode = getattr(asettings, "fill_mode", "auto")
         explorative = bool(getattr(asettings, "explorative", False))
@@ -1908,6 +1908,7 @@ class MainWindow(QWidget):
             # tab, or they open a second copy of the form with nothing in
             # it and the half-filled one is stranded beside it.
             tab = ""
+            first = None
             run_settings = replace(s, headless=False) if watch else s
             if fill_mode in ("direct", "auto"):
                 # The lookup first, always. It fills the identity half of a
@@ -1937,6 +1938,7 @@ class MainWindow(QWidget):
                         q for q in result.unanswered
                         if q not in result.declined]:
                     return result
+                first = result
                 tab = result.tab
                 if on_progress:
                     on_progress(f"{len(result.unanswered)} question(s) left, "
@@ -1946,13 +1948,16 @@ class MainWindow(QWidget):
                     letter_path = make_letter()
                 except Exception:
                     letter_path = ""
+            def whole(second):
+                return merge_passes(first, second) if first else second
+
             try:
-                return fill_application(
+                return whole(fill_application(
                     role, profile, run_settings, cv_path=cv_path,
                     letter_path=letter_path,
                     resume_mode=asettings.resume_optimization,
                     explorative=explorative, on_step=on_progress,
-                    continue_in=tab, should_stop=should_stop)
+                    continue_in=tab, should_stop=should_stop))
             except AutofillError as exc:
                 # The agent could not run at all — most often because the
                 # model plan is too small for it, which no form is small
@@ -1973,10 +1978,10 @@ class MainWindow(QWidget):
                     # Same tab again: the agent never got as far as the page,
                     # so what the first pass filled is still sitting in it.
                     continue_in=tab, should_stop=should_stop)
-                return replace(
+                return whole(replace(
                     result,
                     message=f"{exc}\n\nSushi filled the form the other way "
-                            f"instead. {result.message}")
+                            f"instead. {result.message}"))
 
         def done(result):
             if track:

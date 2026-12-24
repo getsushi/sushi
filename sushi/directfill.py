@@ -495,10 +495,10 @@ READ_JS = r"""
         options = group.map(optionLabel).filter(Boolean);
         multiple = true;
       }
-    } else if (el.list) {
-      options = [...el.list.options].map(o => clean(o.value)).filter(Boolean);
-      widget = 'typeahead';
     }
+    // A <datalist> is only suggestions: the box takes any text, so it is read
+    // as an ordinary text field. Read as a closed list, a city that was not
+    // among the suggestions could never be typed.
 
     // A text box with a popup list attached is a typeahead: typing into it
     // leaves the form holding nothing, because it keeps no value until one
@@ -1322,6 +1322,7 @@ def write_answer(llm, question: str, role, profile, *,
         text = llm.complete(prompt, system=WRITE_SYSTEM, max_tokens=3000)
     except Exception as exc:                        # noqa: BLE001
         log.info("free text: could not answer %r (%s)", question[:60], exc)
+        llm.last_error = str(exc)
         return ""
     text = (text or "").strip().strip('"')
     # A model that returns a refusal, a preamble or nothing is not an answer.
@@ -1576,6 +1577,7 @@ def guess_short(llm, items: list[tuple[str, dict]], role, profile) -> dict[int, 
             data = llm.complete_json(prompt, system=GUESS_SYSTEM, max_tokens=4000)
     except Exception as exc:                            # noqa: BLE001
         log.info("explorative: no answers back (%s)", exc)
+        llm.last_error = str(exc)
         return {}
 
     rows = data.get("answers") if isinstance(data, dict) else data

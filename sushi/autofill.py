@@ -21,7 +21,7 @@ import os
 import re
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -410,6 +410,10 @@ def _scoped_sensitive(profile: Profile, url: str) -> dict:
     if len(parts) >= 2:
         hosts.add(".".join(parts[-2:]))
     scoped = {}
+    # The job's own site as it is served, or its form gets the placeholder
+    # typed into it instead of the value.
+    if host and urlparse(url).scheme == "http":
+        scoped[f"http://{host}"] = data
     for h in hosts:
         scoped[f"https://{h}"] = data
         scoped[f"https://*.{h}"] = data
@@ -1280,6 +1284,49 @@ async def _watch_form(session: Any, watcher: "learning.FormWatcher") -> None:
         pass
 
 
+#: Empties any box holding an unfilled <secret> placeholder; returns its labels.
+_CLEAR_PLACEHOLDERS_JS = r"""
+(() => {
+  const found = [];
+  for (const el of document.querySelectorAll('input:not([type=file]), textarea')) {
+    if (!/<\/?secret>/.test(el.value || '')) continue;
+    const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, '');
+    el.dispatchEvent(new Event('input', {bubbles: true}));
+    el.dispatchEvent(new Event('change', {bubbles: true}));
+    const label = (el.labels && el.labels[0] && el.labels[0].innerText)
+      || el.getAttribute('aria-label') || el.name || el.id || 'a field';
+    found.push(label.replace(/\s+/g, ' ').replace(/\*/g, '').trim());
+  }
+  return JSON.stringify(found);
+})()
+"""
+
+
+async def _clear_placeholders(session: Any, tab: str | None) -> list[str]:
+    try:
+        return json.loads(await _evaluate(session, _CLEAR_PLACEHOLDERS_JS,
+                                          target=tab) or "[]")
+    except Exception as exc:                            # noqa: BLE001
+        log.info("apply: could not check the form for placeholders (%s)", exc)
+        return []
+
+
+def merge_passes(first: "FillResult", second: "FillResult") -> "FillResult":
+    """One report for a form filled in two passes.
+
+    The second pass only knows what it did itself, so on its own it dropped
+    the guesses of the first, and said nothing at all if it never finished.
+    """
+    guessed = list(dict(list(first.guessed) + list(second.guessed)).items())
+    if second.message == "No report returned.":
+        return replace(second, ok=first.ok, guessed=guessed,
+                       unanswered=list(first.unanswered),
+                       message=first.message + " The model did not finish the "
+                                               "rest of the form.")
+    return replace(second, guessed=guessed)
+
+
 async def _run(role: Role, profile: Profile, settings: Settings, cv_path: str,
                letter_path: str, on_step: Callable[[str], None] | None,
                resume_mode: str = "honest",
@@ -1451,12 +1498,17 @@ async def _run(role: Role, profile: Profile, settings: Settings, cv_path: str,
     blocked = _credentials_failed(history)
     if blocked:
         watcher.stop()
-        await _release(session, reused)
+        if not resuming:        # keep what the first pass filled
+            await _release(session, reused)
         raise AutofillError(blocked)
 
     final = (history.final_result() or "") if hasattr(history, "final_result") else ""
     result = _parse_report(final, autosubmit=settings.autosubmit,
                            errored=bool(getattr(history, "has_errors", lambda: False)()))
+    leftover = await _clear_placeholders(session, _tab)
+    if leftover:
+        result.unanswered += [q for q in leftover if q not in result.unanswered]
+        result.ok = result.submitted = False
 
     # Whatever happens next, bank what the agent managed to fill — read the
     # form once here, while the page is still up. These land as "agent" values,
@@ -1532,6 +1584,13 @@ def _agent_failure(history: Any) -> str:
         return hits[0] if len(hits) >= max(2, len(errors) // 2) else ""
 
     from .llm import explain
+
+    spent = dominant(lambda e: "usage limit" in e.lower()
+                     or "insufficient_quota" in e.lower())
+    if spent:
+        return ("The browser agent stopped: your model's usage limit is "
+                "reached. Wait for it to reset, or choose another model in "
+                "Settings → Model.")
 
     auth = dominant(lambda e: "401" in e or "invalid subscription key" in e.lower()
                     or "authenticationerror" in e.lower())
@@ -2602,6 +2661,8 @@ async def fill_rounds(session: Any, fields: list[dict], role: Role,
                     n = directfill.answer_free_text(
                         llm, plan, fields, role, profile, tone=tone)
                 log.info("direct: answered %d by model", n)
+                if not n:           # the calls fail quietly; say why
+                    why = why or str(getattr(llm, "last_error", ""))[:160]
             except Exception as exc:                    # noqa: BLE001
                 # A model that will not answer must not cost you the fields
                 # that were already filled from the lookup — but it must not
@@ -2895,7 +2956,10 @@ async def _run_direct(role: Role, profile: Profile, settings: Settings,
     plan.skipped = list(dict.fromkeys(skipped))
     # A file field is not something the profile can answer, so plan_fill
     # listed it as needing the user. It no longer does.
-    plan.unanswered = [q for q in plan.unanswered if q not in attached]
+    # Compared normalised: the upload says "Resume/CV *", the plan "Resume/CV".
+    done_files = {learning.normalise(a) for a in attached}
+    plan.unanswered = [q for q in plan.unanswered
+                       if learning.normalise(q) not in done_files]
 
     # "Review and submit" is a claim that Sushi has finished, and this pass
     # is not always the end of the run. In Fill mode "auto" the caller hands
