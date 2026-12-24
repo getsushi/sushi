@@ -19,7 +19,6 @@ step.
 """
 from __future__ import annotations
 
-import math
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import (QColor, QIcon, QImage, QPainter, QPainterPath, QPen,

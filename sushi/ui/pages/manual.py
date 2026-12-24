@@ -17,16 +17,16 @@ import logging
 
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QDesktopServices
-from PyQt6.QtWidgets import (QHBoxLayout, QLineEdit, QPlainTextEdit,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QHBoxLayout, QLineEdit, QVBoxLayout,
+                             QWidget)
 
 from ... import storage
 from ...config import load_settings
 from ...extras import role_from_url
 from ...models import Role
 from .. import theme
-from ..components import (IconTile, SearchField, button, card, faint,
-                          h2, h3, label, muted, page_title, text_col)
+from ..components import (IconTile, button, card, faint, h3,
+                          muted, page_title, text_col)
 from .base import Page, scroll_page
 
 log = logging.getLogger(__name__)

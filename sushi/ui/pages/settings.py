@@ -8,8 +8,7 @@ from pathlib import Path
 from PyQt6.QtCore import QUrl, Qt
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (QComboBox, QFileDialog, QHBoxLayout, QLineEdit,
-                             QPlainTextEdit, QSizePolicy, QStackedWidget,
-                             QVBoxLayout, QWidget)
+                             QPlainTextEdit, QVBoxLayout, QWidget)
 
 from ... import knowledge, learning, storage
 from ...config import DATA_DIR, ensure_workspace, load_settings, set_workspace, workspace
@@ -786,7 +785,6 @@ class SettingsPage(Page):
 
     def _new_token(self) -> None:
         """Invalidate the old token. The extension has to be regenerated."""
-        from ... import bridge
 
         dialogs.confirm(
                 self, "Issue a new token?", self._new_token_now,

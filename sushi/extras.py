@@ -521,7 +521,6 @@ def chosen_apply_mode() -> str:
     """What the user picked. Someone who already has a model set up and has
     never chosen keeps the behaviour they had."""
     from . import storage
-    from .config import load_settings
     # Unset means "sushi": the app behaves exactly as it always has until
     # someone actually picks "I apply myself".
     mode = storage.get_setting(_APPLY_MODE_KEY, "")

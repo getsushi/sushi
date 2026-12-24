@@ -42,7 +42,7 @@ from ..models import Profile, Role
 from . import dialogs, icons, theme
 from .assistant_panel import AssistantPanel
 from .brand import SushiMark
-from .components import ElidedLabel, button, icon_button, label, muted
+from .components import ElidedLabel, button, icon_button, label
 from .controls import WindowButtons, WindowDrag
 from .locations import LOCATIONS_CHOSEN
 from .pages.alljobs import AllJobsPage

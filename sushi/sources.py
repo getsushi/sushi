@@ -28,7 +28,7 @@ import urllib.error
 import urllib.parse
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any, Callable
+from typing import Callable
 
 from .ats import ats_from_url, fetch_json, fetch_text, read_board
 

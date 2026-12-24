@@ -22,11 +22,11 @@ sit low and to the right of the window that called them — see
 from __future__ import annotations
 
 from PyQt6.QtCore import QPoint, Qt
-from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QScrollArea,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QScrollArea, QVBoxLayout,
+                             QWidget)
 
 from . import theme
-from .components import button, card, faint, label, muted
+from .components import button, card, label, muted
 from .splash import Mark
 from .starfield import StarPanel, transparent
 

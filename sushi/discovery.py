@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Callable, Iterator
 
 from .ats import (PROBE_REV, ats_from_url, company_from_token, fetch_json,
-                  fetch_text, probe, read_board)
+                  probe, read_board)
 from .config import COMPANIES_PATH, CACHE_DIR
 from .models import Profile, Role
 

@@ -12,8 +12,8 @@ from ...extras import (PIPELINE_STAGES, STAGE_LABELS, export_tracker_csv,
                        get_stage, set_stage)
 from .. import theme
 from ..apptable import ApplicationsTable
-from ..components import (ElidedLabel, button, divider, faint, h3,
-                          icon_button, label, muted, page_title)
+from ..components import (ElidedLabel, button, faint, h3, icon_button,
+                          label, muted, page_title)
 from .base import Page, scroll_page
 
 

@@ -34,10 +34,9 @@ from pathlib import Path
 
 from PyQt6.QtCore import QRectF, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QColor, QDesktopServices, QPainter
-from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QFileDialog, QFrame,
-                             QHBoxLayout, QLabel, QProgressBar, QPushButton,
-                             QScrollArea, QStackedWidget, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout,
+                             QLabel, QProgressBar, QPushButton, QScrollArea,
+                             QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import knowledge, storage
 from ..config import (WORKSPACE_TREE, ensure_workspace, load_settings,

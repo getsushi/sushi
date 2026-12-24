@@ -29,7 +29,7 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QScrollArea,
                              QSizePolicy, QVBoxLayout, QWidget)
 
 from . import icons, theme
-from .components import IconTile, icon_button, label
+from .components import IconTile, icon_button
 
 # The design's drawer is 256px. The rail is 64 — a 24px tile plus the row's
 # own gutters, so a collapsed row is exactly a centred tile.

@@ -30,7 +30,7 @@ guess becomes a known answer, and leaving it alone is how it stays a guess.
 """
 from __future__ import annotations
 
-from PyQt6.QtCore import Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QTimer, pyqtSignal
 from PyQt6.QtWidgets import (QHBoxLayout, QLineEdit, QPlainTextEdit,
                              QVBoxLayout, QWidget)
 

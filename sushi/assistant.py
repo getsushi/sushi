@@ -10,10 +10,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import Any
 
 from .llm import LLM, LLMError
-from .models import Application, Profile, Role
+from .models import Profile, Role
 
 # Actions the assistant may propose; the UI maps these to real handlers.
 ACTIONS = {

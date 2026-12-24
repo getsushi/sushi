@@ -76,7 +76,7 @@ def render_resume_pdf(p: Profile, path: Path, *, template: str = "Standard") -> 
         from reportlab.lib.styles import ParagraphStyle
         from reportlab.lib.units import mm
         from reportlab.platypus import (HRFlowable, ListFlowable, ListItem,
-                                        Paragraph, SimpleDocTemplate, Spacer)
+                                        Paragraph, SimpleDocTemplate)
     except ImportError:
         return None
 

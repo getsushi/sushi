@@ -23,8 +23,8 @@ import subprocess
 import sys
 import threading
 
-from PyQt6.QtCore import QObject, Qt, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QDesktopServices, QGuiApplication
+from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QProgressBar,
                              QVBoxLayout, QWidget)
 

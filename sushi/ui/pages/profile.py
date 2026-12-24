@@ -23,8 +23,7 @@ from PyQt6.QtWidgets import (QComboBox, QFileDialog, QHBoxLayout, QLineEdit,
                              QVBoxLayout, QWidget)
 
 from ... import storage
-from ...config import CV_DIR, load_settings
-from ...cv import SUPPORTED
+from ...config import load_settings
 from ...discovery import wanted
 from ...llm import LLM
 from ...models import Profile, Resume

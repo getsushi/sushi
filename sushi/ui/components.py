@@ -17,7 +17,7 @@ from typing import Callable
 from PyQt6.QtCore import (QEasingCurve, QEvent, QObject, QPoint,
                           QPropertyAnimation, QRect, QSize, Qt, QThreadPool,
                           pyqtProperty, pyqtSignal)
-from PyQt6.QtGui import QColor, QFont, QPainter, QPalette, QPen, QPixmap
+from PyQt6.QtGui import QColor, QPainter, QPalette, QPen, QPixmap
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QFrame,
                              QHBoxLayout, QHeaderView, QLabel, QLayout,
                              QLayoutItem, QLineEdit, QPushButton, QSizePolicy,
