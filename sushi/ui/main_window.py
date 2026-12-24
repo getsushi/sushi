@@ -2343,7 +2343,7 @@ class MainWindow(QWidget):
             "Finishing closes every browser Sushi opened.")
         dialogs.confirm(self, "Insane mode is done", self.finish_autoapply_run,
                         subject=f"{len(self._autoapply_rows)} job(s) worked through",
-                        body=body, confirm="Finish & close browsers",
+                        body=body, confirm="Finish && close browsers",
                         cancel="Keep them open")
 
     def finish_autoapply_run(self) -> None:

@@ -382,7 +382,7 @@ class ProfilePage(Page):
         n = len(open_qs) + len(guesses)
         tab = self.subtabs._buttons.get("Profile Details")
         if tab is not None:
-            tab.setText(f"Details & answers · {n}" if n else "Details & answers")
+            tab.setText(f"Details && answers · {n}" if n else "Details && answers")
 
     def _shown(self) -> Profile | None:
         """The profile this page is entitled to draw.

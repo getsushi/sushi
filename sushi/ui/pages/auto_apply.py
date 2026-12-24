@@ -218,7 +218,7 @@ class AutoApplyPage(Page):
         head.addWidget(self.run_count)
         # The end of a run. Without it the forms Sushi left open for review
         # stayed open with nothing in the app to say "I'm done".
-        self.finish_btn = button("Finish & close browsers", "",
+        self.finish_btn = button("Finish && close browsers", "",
                                  self.app.finish_autoapply_run, icon="x")
         self.finish_btn.setToolTip(
             "Stop, close every browser Sushi opened and clear this list. "
