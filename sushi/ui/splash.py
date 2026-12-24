@@ -16,6 +16,7 @@ and a progress line into one means fighting it the whole way.
 """
 from __future__ import annotations
 
+import math
 import time
 
 from PyQt6.QtCore import QRectF, Qt, QTimer
@@ -34,11 +35,11 @@ MIN_VISIBLE = 2.0
 
 
 class Mark(QWidget):
-    """The logo, painted large, its speed lines moving while the app loads."""
+    """The logo, painted large, drifting along while the app loads."""
 
     def __init__(self, size: int = MARK) -> None:
         super().__init__()
-        self.setFixedSize(size, size)
+        self.setFixedSize(size + 12, size)
         self._size = size
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setStyleSheet("background: transparent;")
@@ -53,7 +54,7 @@ class Mark(QWidget):
 
     def paintEvent(self, _event) -> None:  # noqa: N802
         p = QPainter(self)
-        paint_logo(p, 0, 0, float(self._size), self._t)
+        paint_logo(p, 6 + 5 * math.sin(self._t * 2 * math.pi), 0, float(self._size))
         p.end()
 
 
