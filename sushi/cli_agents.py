@@ -19,6 +19,7 @@ starts.
 """
 from __future__ import annotations
 
+import time
 import json
 import logging
 import os
@@ -310,10 +311,37 @@ def real_models(provider: str, refresh: bool = False) -> list[str]:
     return [f"{prefix}{m}" for m in _MODEL_CACHE[provider]]
 
 
+_AUTH_SEEN: list = [0.0, None]       # when asked, and the answer
+
+
+def _claude_logged_in() -> bool | None:
+    """What ``claude auth status`` says; None if it cannot say. Kept 30s."""
+    if time.monotonic() - _AUTH_SEEN[0] < 30:
+        return _AUTH_SEEN[1]
+    answer = None
+    exe = shutil.which("claude")
+    if exe:
+        try:
+            out = subprocess.run(
+                [exe, "auth", "status"], capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=15,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+            found = json.loads(out).get("loggedIn")
+            answer = found if isinstance(found, bool) else None
+        except (OSError, ValueError, subprocess.SubprocessError, AttributeError):
+            pass
+    _AUTH_SEEN[:] = [time.monotonic(), answer]
+    return answer
+
+
 def _signed_in(provider: str) -> bool:
     """Whether the tool holds a sign-in. Existence only; never read."""
     home = _Path.home()
     if provider == "claude_code":
+        # Ask the CLI: an expired sign-in leaves its credentials file behind.
+        said = _claude_logged_in()
+        if said is not None:
+            return said or bool(os.environ.get("ANTHROPIC_API_KEY"))
         import sys as _sys
         if _sys.platform == "darwin":
             return True      # kept in the Keychain, not a file; "Test it" checks
