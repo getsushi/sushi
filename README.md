@@ -4,7 +4,7 @@
 
 # Sushi
 
-**Sushi is Open-source AI job application that autofill and finds jobs from your CV and fills applications on Greenhouse, Lever, Workday and more. Local-first. It finds jobs that fit and fills in the applications for you.**
+**Sushi is an open-source AI job application assistant. It finds jobs that fit your CV and fills in applications on Greenhouse, Lever, Workday and more.**
 
 A local-first desktop app for job seekers. Your CV, your answers and your
 history stay on your computer.
@@ -14,7 +14,7 @@ history stay on your computer.
 ![Local-first](https://img.shields.io/badge/data-stays%20local-555)
 ![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)
 
-<img src="docs/media/insane-mode.gif" alt="Adding a CV, seeing matched jobs, then Insane Mode filling applications one by one for you to check" width="900">
+<img src="docs/media/insane-mode.gif" alt="Home with today's applications, the list of matched jobs, the Insane Mode queue and the list of applications" width="900">
 
 <sub>Insane Mode: best matches first, each form filled and left for you to check. Shown with sample data.</sub>
 
@@ -67,10 +67,10 @@ remembered for the next form.
 
 | Screen | Purpose |
 |---|---|
-| **Home** | The Insane Mode switch, daily limit and Pause; new matches, sent today and needs-your-input at a glance; questions only you can answer, answered in place; and what was filled today. |
+| **Home** | The Insane Mode switch, daily limit and Pause; new matches, sent today and needs-your-input at a glance; and what was filled today. |
 | **Matches** | Every job above the bar, best first, each with why it matched. Filter, search, skip or apply, or paste a link to any job posting. |
 | **Applications** | Everything filled or sent, by status: Submitted, In flight, Needs you, Failed, Skipped. |
-| **Profile** | Your CV library, resume builder with PDF export, cover letter and the profile read from your CV. |
+| **Profile** | Your CV library, resume builder with PDF export, cover letter, the profile read from your CV, and the questions only you can answer. |
 | **Settings** | Where to look, apply behaviour, what Sushi has learned, model, files and companies. |
 
 ## How Insane Mode works
@@ -79,7 +79,7 @@ remembered for the next form.
 2. Sushi takes your best matches, opens each application in a real browser and
    fills it in.
 3. Questions it would have to guess (salary, visa status, notice period) are
-   left blank and collected under **Needs you** on Home.
+   left blank and collected under **Details & answers** on Profile.
 4. It stops at your daily limit.
 5. You check each form and press Submit. Submitting without review is off by
    default and has to be confirmed before it can be turned on.
