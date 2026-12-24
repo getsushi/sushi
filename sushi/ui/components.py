@@ -869,6 +869,17 @@ class ElidedLabel(QLabel):
         super().resizeEvent(event)
         self._elide()
 
+    def sizeHint(self):  # noqa: N802
+        """Ask for the room the whole text needs.
+
+        QLabel measures what it is showing, which is the shortened text, so a
+        label squeezed once asked for less from then on and never grew back.
+        """
+        hint = super().sizeHint()
+        if self._full:
+            hint.setWidth(self.fontMetrics().horizontalAdvance(self._full) + 4)
+        return hint
+
     def _elide(self) -> None:
         from PyQt6.QtGui import QFontMetrics
         if not self._full:
