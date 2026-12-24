@@ -26,7 +26,7 @@ import time
 
 from PyQt6.QtCore import QRectF, Qt, QThreadPool, QTimer, QUrl
 from PyQt6.QtGui import (QAction, QActionGroup, QColor, QDesktopServices,
-                         QPainter)
+                         QLinearGradient, QPainter)
 from PyQt6.QtWidgets import (QCheckBox, QHBoxLayout, QMenu, QProgressBar,
                              QTableWidget, QTableWidgetItem, QVBoxLayout,
                              QWidget)
@@ -828,19 +828,42 @@ class AllJobsPage(Page):
 
 
 class SkeletonRows(QWidget):
-    """Grey placeholder rows, shown while the job list is first read."""
+    """Placeholder rows with a moving sheen, shown while the list is read."""
 
     def __init__(self, rows: int = 8) -> None:
         super().__init__()
         self._rows = rows
         self.setFixedHeight(rows * ROW_HEIGHT)
+        self._t = 0.0
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+
+    def _tick(self) -> None:
+        self._t = (self._t + 0.014) % 1.0
+        self.update()
+
+    # The timer runs only while the rows are on screen.
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._timer.start(16)
+
+    def hideEvent(self, event) -> None:  # noqa: N802
+        super().hideEvent(event)
+        self._timer.stop()
 
     def paintEvent(self, _event) -> None:  # noqa: N802
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(theme.LINE))
         w = self.width()
+        # One band of light crossing all the rows together.
+        band = w * 0.35
+        start = -band + (w + band) * self._t
+        sheen = QLinearGradient(start, 0, start + band, 0)
+        sheen.setColorAt(0.0, QColor(theme.SURFACE_2))
+        sheen.setColorAt(0.5, QColor(theme.BG).lighter(101))
+        sheen.setColorAt(1.0, QColor(theme.SURFACE_2))
+        p.setBrush(sheen)
         for i in range(self._rows):
             y = i * ROW_HEIGHT + ROW_HEIGHT / 2 - 6
             p.drawRoundedRect(QRectF(16, y - 4, 20, 20), 5, 5)

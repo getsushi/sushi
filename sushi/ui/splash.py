@@ -34,7 +34,7 @@ MIN_VISIBLE = 2.0
 
 
 class Mark(QWidget):
-    """The mascot, painted large."""
+    """The logo, painted large, its speed lines moving while the app loads."""
 
     def __init__(self, size: int = MARK) -> None:
         super().__init__()
@@ -42,15 +42,23 @@ class Mark(QWidget):
         self._size = size
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setStyleSheet("background: transparent;")
+        self._t = 0.0
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start(16)
+
+    def _tick(self) -> None:
+        self._t = (self._t + 0.018) % 1.0
+        self.update()
 
     def paintEvent(self, _event) -> None:  # noqa: N802
         p = QPainter(self)
-        paint_logo(p, 0, 0, float(self._size))
+        paint_logo(p, 0, 0, float(self._size), self._t)
         p.end()
 
 
 class GoldBar(QWidget):
-    """The wireframe's thin gold progress line, sliding while work runs.
+    """The thin accent progress line, sliding while work runs.
 
     ``_t`` advances every frame; the QA sweep reads it to prove the splash
     keeps moving while it holds.
