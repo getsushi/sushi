@@ -4,6 +4,13 @@ All notable changes to Sushi are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- The company list that scans add to is kept with your data, not inside the
+  program folder, which installed apps cannot write to.
+
 ## [Unreleased]
 
 ### Added

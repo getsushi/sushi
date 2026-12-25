@@ -165,6 +165,7 @@ def _redirect(root: Path):
     # new boards, which is exactly the growth a clean run should not inherit.
     config.CACHE_DIR = root / "corpus"
     config.COMPANIES_PATH = config.CACHE_DIR / "companies.jsonl"
+    config.SEED_COMPANIES_PATH = config.CACHE_DIR / "no-seed.jsonl"
 
     for name in SANDBOXED:
         value = getattr(config, name)
@@ -188,7 +189,7 @@ def _seed_corpus(config, *, empty: bool) -> str:
 
     # No git, or no such file in HEAD. The working copy is the only corpus
     # left to offer; say so, because it carries whatever previous runs added.
-    source = config.PACKAGE_DIR / "data" / "companies.jsonl"
+    source = config.PACKAGE_DIR / "data" / "companies.jsonl"   # the shipped list
     if not source.is_file():
         return "empty — no corpus found to copy"
     shutil.copyfile(source, config.COMPANIES_PATH)

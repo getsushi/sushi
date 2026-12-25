@@ -34,11 +34,44 @@ LETTERS_DIR = DATA_DIR / "letters"
 BROWSER_PROFILE_DIR = DATA_DIR / "browser_profile"
 LOG_PATH = DATA_DIR / "sushi.log"
 
-# The company corpus is shipped/cached data rather than user data: it is the
-# same for everybody and expensive to rebuild, so it lives beside the code.
+# The company list. The one shipped with the app is only a starting point:
+# scans add employers to it, and the program folder cannot be written to in an
+# installed app on Linux, or changed inside a Mac app without breaking it. So
+# the copy that grows lives with the user's data.
 PACKAGE_DIR = Path(__file__).resolve().parent
-CACHE_DIR = PACKAGE_DIR / "data"
+CACHE_DIR = DATA_DIR
+SEED_COMPANIES_PATH = PACKAGE_DIR / "data" / "companies.jsonl"
 COMPANIES_PATH = CACHE_DIR / "companies.jsonl"
+
+
+def seed_companies() -> None:
+    """Start the user's company list from the shipped one, and after an app
+    update add the companies it gained. Nothing already there is replaced."""
+    import json
+
+    if not SEED_COMPANIES_PATH.is_file():
+        return
+    mark = COMPANIES_PATH.with_name("companies.seed")
+    size = str(SEED_COMPANIES_PATH.stat().st_size)
+    if COMPANIES_PATH.is_file():
+        if mark.is_file() and mark.read_text(encoding="utf-8") == size:
+            return
+
+    def records(path: Path) -> dict[str, str]:
+        out = {}
+        if path.is_file():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                try:
+                    out[json.loads(line)["key"]] = line
+                except (ValueError, KeyError, TypeError):
+                    continue
+        return out
+
+    merged = {**records(SEED_COMPANIES_PATH), **records(COMPANIES_PATH)}
+    tmp = COMPANIES_PATH.with_name(f"companies.{os.getpid()}.tmp")
+    tmp.write_text("".join(f"{line}\n" for line in merged.values()), encoding="utf-8")
+    tmp.replace(COMPANIES_PATH)
+    mark.write_text(size, encoding="utf-8")
 
 
 # --- the user's workspace ---------------------------------------------------
@@ -120,6 +153,7 @@ def exports_dir() -> Path:
 def ensure_dirs() -> None:
     for d in (DATA_DIR, CV_DIR, LETTERS_DIR, BROWSER_PROFILE_DIR, CACHE_DIR):
         d.mkdir(parents=True, exist_ok=True)
+    seed_companies()
     ensure_workspace()
 
 
