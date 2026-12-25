@@ -30,7 +30,7 @@ from typing import Callable, Iterable
 
 from . import learning, storage
 from .config import load_settings
-from .cv import SUPPORTED, extract_text
+from .cv import DOCUMENTS, extract_text
 from .llm import LLM, LLMError
 
 log = logging.getLogger(__name__)
@@ -138,7 +138,7 @@ def documents(root: Path, limit: int = 200) -> list[Path]:
     for p in sorted(root.rglob("*")):
         if len(found) >= limit:
             break
-        if not p.is_file() or p.suffix.lower() not in SUPPORTED:
+        if not p.is_file() or p.suffix.lower() not in DOCUMENTS:
             continue
         if p.name.startswith((".", "~$")):   # Office lock files
             continue

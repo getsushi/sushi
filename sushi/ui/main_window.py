@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel,
 from .. import learning, storage
 from ..assistant import AssistantContext, parse_pairs
 from ..config import DATA_DIR, ensure_dirs, load_settings
-from ..cv import SUPPORTED, build_profile, extract_text
+from ..cv import SUPPORTED, TYPES_LABEL, build_profile, extract_text
 from ..extras import (RESUME_MODE_WORDS, autoapply_preview,
                       load_apply_settings, load_autoapply, note_applied,
                       save_autoapply)
@@ -2863,7 +2863,7 @@ class MainWindow(QWidget):
                     storage.set_active_resume(storage.add_resume(str(p)))
                 self.set_status(f"Loaded {p.name}.")
                 return
-        self.error("That file type isn't supported. Use PDF, DOCX, TXT or MD.")
+        self.error(f"That file type isn't supported. Use {TYPES_LABEL}.")
 
 
 class RoleDialog(QDialog):

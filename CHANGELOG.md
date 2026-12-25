@@ -8,6 +8,8 @@ All notable changes to Sushi are recorded here. The format follows
 
 ### Added
 
+- Scanned PDF CVs, and CVs saved as PNG, JPG or WEBP, are read with OCR on your
+  computer (#1). A picture CV is attached to applications as a PDF.
 - When Insane Mode cannot switch on, a toast says why and offers the way to
   fix it.
 

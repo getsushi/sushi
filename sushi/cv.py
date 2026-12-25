@@ -7,13 +7,20 @@ confidently wrong profile from an empty string.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
+from . import ocr
 from .llm import LLM, LLMError
 from .models import Experience, Profile
 
-SUPPORTED = {".pdf", ".docx", ".txt", ".md"}
+#: Files with words in them. The knowledge folder reads these.
+DOCUMENTS = {".pdf", ".docx", ".txt", ".md"}
+#: What can be chosen as a CV: those, or a photo or scan saved as an image.
+SUPPORTED = DOCUMENTS | ocr.IMAGE_TYPES
+TYPES_LABEL = "PDF, DOCX, TXT, MD, PNG or JPG"
+FILE_FILTER = "CV files (%s)" % " ".join(f"*{e}" for e in sorted(SUPPORTED))
 
 
 class CVError(RuntimeError):
@@ -28,9 +35,11 @@ def extract_text(path: str | Path) -> str:
         raise CVError(f"File not found: {p}")
     ext = p.suffix.lower()
     if ext not in SUPPORTED:
-        raise CVError(f"Unsupported file type {ext!r}. Use PDF, DOCX, TXT or MD.")
+        raise CVError(f"Unsupported file type {ext!r}. Use {TYPES_LABEL}.")
 
-    if ext in {".txt", ".md"}:
+    if ext in ocr.IMAGE_TYPES:
+        text = _from_image(p)
+    elif ext in {".txt", ".md"}:
         text = p.read_text(encoding="utf-8", errors="replace")
     elif ext == ".docx":
         text = _from_docx(p)
@@ -40,8 +49,8 @@ def extract_text(path: str | Path) -> str:
     text = _tidy(text)
     if len(text) < 120:
         raise CVError(
-            "Could not read meaningful text from this file. If it is a scanned "
-            "PDF it needs OCR first. Export a text-based PDF and try again."
+            "Could not read meaningful text from this file. If it is a scan or "
+            "a photo, try a sharper, straight, well-lit copy."
         )
     return text
 
@@ -59,19 +68,48 @@ def _from_docx(p: Path) -> str:
     return "\n".join(parts)
 
 
+def _from_image(p: Path) -> str:
+    try:
+        return ocr.read_image(p)
+    except ocr.OCRError as e:
+        raise CVError(str(e)) from e
+    except Exception as e:
+        raise CVError(f"Could not read the image: {e}") from e
+
+
+#: A page with less text than this is a picture of a page.
+_EMPTY_PAGE = 40
+
+
 def _from_pdf(p: Path) -> str:
+    """The PDF's own text, with OCR for any page that has none."""
+    pages = _pdf_pages(p)
+    empty = [n for n, text in enumerate(pages) if len(text.strip()) < _EMPTY_PAGE]
+    if empty:
+        try:
+            for n, text in ocr.read_pdf_pages(p, empty).items():
+                if len(text.strip()) > len(pages[n].strip()):
+                    pages[n] = text
+        except Exception as e:
+            # A mostly-text CV is still worth having without its scanned page.
+            if len("".join(pages).strip()) < 120:
+                raise CVError(str(e)) from e
+    return "\n".join(pages)
+
+
+def _pdf_pages(p: Path) -> list[str]:
     """pdfplumber keeps column layout better; pypdf is the fallback."""
     try:
         import pdfplumber
         with pdfplumber.open(str(p)) as pdf:
-            text = "\n".join(page.extract_text() or "" for page in pdf.pages)
-        if len(text.strip()) > 120:
-            return text
+            pages = [page.extract_text() or "" for page in pdf.pages]
+        if len("".join(pages).strip()) > 120:
+            return pages
     except Exception:
         pass
     try:
         from pypdf import PdfReader
-        return "\n".join(pg.extract_text() or "" for pg in PdfReader(str(p)).pages)
+        return [pg.extract_text() or "" for pg in PdfReader(str(p)).pages]
     except Exception as e:
         raise CVError(f"Could not read the PDF: {e}") from e
 
@@ -81,6 +119,24 @@ def _tidy(text: str) -> str:
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
+
+
+def as_pdf(path: str | Path, folder: Path) -> Path:
+    """An image CV as a PDF, because job forms do not accept photographs.
+
+    It keeps the picture's name, since an employer sees it. The folder it
+    sits in is named for where the picture came from, so choosing the same
+    one twice gives the same file and two different "cv.jpg"s do not
+    overwrite each other.
+    """
+    p = Path(path)
+    if p.suffix.lower() not in ocr.IMAGE_TYPES:
+        return p
+    mark = hashlib.sha1(str(p.resolve()).encode("utf-8")).hexdigest()[:6]
+    out = folder / mark / f"{p.stem}.pdf"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    ocr.open_image(p).save(out, "PDF", resolution=150.0)
+    return out
 
 
 # --- deterministic pre-extraction ------------------------------------------

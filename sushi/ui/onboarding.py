@@ -41,7 +41,7 @@ from PyQt6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout,
 from .. import knowledge, storage
 from ..config import (WORKSPACE_TREE, ensure_workspace, load_settings,
                       set_workspace, workspace)
-from ..cv import SUPPORTED, build_profile, extract_text
+from ..cv import FILE_FILTER, SUPPORTED, TYPES_LABEL, build_profile, extract_text
 from ..llm import LLM
 from ..models import Profile
 from . import theme
@@ -396,7 +396,7 @@ class Onboarding(QWidget):
         row.setAlignment(Qt.AlignmentFlag.AlignTop)
         row.addWidget(IconTile("file-text", 40, theme.TINT_GREEN, theme.TINT_GREEN_INK),
                       0, Qt.AlignmentFlag.AlignTop)
-        self.cv_lbl = muted("A pdf, docx, txt or markdown file. You can also just "
+        self.cv_lbl = muted("A PDF, DOCX, text file or a photo of your CV. You can also just "
                             "drop it anywhere on this window.")
         row.addWidget(text_col(h3("Your CV"), self.cv_lbl), 1)
         # One button. "Read it" was the second half of a two-step that had no
@@ -429,7 +429,7 @@ class Onboarding(QWidget):
     def _pick_cv(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
             self, "Choose your CV", str(Path.home()),
-            "CV files (*.pdf *.docx *.txt *.md)")
+            FILE_FILTER)
         if path:
             self.set_cv(path)
 
@@ -937,7 +937,7 @@ class Onboarding(QWidget):
         cv = storage.get_setting("cv_path", "")
         self.cv_lbl.setText(
             Path(cv).name if cv else
-            "A pdf, docx, txt or markdown file. You can also just drop it "
+            "A PDF, DOCX, text file or a photo of your CV. You can also drop it "
             "anywhere on this window.")
         self.pick_btn.setText("Replace" if cv else "Choose file")
 
@@ -1077,4 +1077,4 @@ class Onboarding(QWidget):
             if p.suffix.lower() in SUPPORTED:
                 self.set_cv(str(p))
                 return
-        self.app.error("That file type isn't supported. Use PDF, DOCX, TXT or MD.")
+        self.app.error(f"That file type isn't supported. Use {TYPES_LABEL}.")

@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (QComboBox, QFileDialog, QHBoxLayout, QLineEdit,
 
 from ... import storage
 from ...config import load_settings
+from ...cv import FILE_FILTER
 from ...discovery import wanted
 from ...llm import LLM
 from ...models import Profile, Resume
@@ -459,7 +460,7 @@ class ProfilePage(Page):
         active one, which is what picking a file means everywhere else.
         """
         paths, _ = QFileDialog.getOpenFileNames(
-            self, "Choose your CV", "", "CV files (*.pdf *.docx *.txt *.md)")
+            self, "Choose your CV", "", FILE_FILTER)
         if paths:
             self.use_cv(*paths)
 

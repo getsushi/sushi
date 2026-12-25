@@ -53,7 +53,7 @@ remembered for the next form.
 
 | Feature | What it does |
 |---|---|
-| **CV reading** | Reads a PDF, DOCX or TXT CV, builds your profile, and flags anything it inferred so you can correct it. |
+| **CV reading** | Reads a PDF, DOCX or TXT CV, or a scan or photo of one (OCR runs on your computer), builds your profile, and flags anything it inferred so you can correct it. |
 | **Job discovery** | Reads jobs directly from 26,000+ companies' careers pages through their public ATS APIs, often days before job boards list them, plus eight job-feed sites. Refreshed daily. |
 | **Explained matches** | Every job gets a match score and the reasons behind it. |
 | **Form filling** | Opens the application in a real browser and fills every kind of field: dropdowns, radio buttons, typeaheads, dates, uploads and follow-up questions. |
@@ -270,7 +270,7 @@ error, and is the first thing to attach to a bug report.
 ## Known limitations
 
 - **Taleo and iCIMS** are not supported yet.
-- **No OCR.** A scanned PDF CV is rejected rather than misread.
+- **OCR is only as good as the scan.** A blurred or tilted photo can be misread, so check the profile it builds. It reads Latin and Chinese characters.
 - **Title matching is word-based**, so an unusually named role can be missed.
 
 ## Contributing

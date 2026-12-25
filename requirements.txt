@@ -4,6 +4,10 @@ anthropic>=0.40
 openai>=1.50
 pdfplumber>=0.11
 pypdf>=5.0
+# Scanned PDFs and photos of CVs are read on this computer — see sushi/ocr.py.
+rapidocr>=3.4
+onnxruntime>=1.17
+pypdfium2>=4.30
 python-docx>=1.1
 reportlab>=4.0
 # Matching questions by meaning rather than wording — see sushi/embed.py.

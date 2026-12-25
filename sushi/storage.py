@@ -301,6 +301,19 @@ def resume_by_path(path: str) -> Resume | None:
     return _row_to_resume(row) if row else None
 
 
+def _attachable(path: str) -> str:
+    """A CV that is a photo is kept as a PDF, which job forms will take."""
+    try:
+        from .config import cvs_dir
+        from .cv import as_pdf
+
+        if Path(path).suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+            return str(as_pdf(path, cvs_dir()))
+    except Exception:                                   # noqa: BLE001
+        pass          # an unreadable picture says so when it is read
+    return str(path)
+
+
 def add_resume(path: str, label: str = "") -> int:
     """Attach a CV. Returns its id; attaching the same file twice is a no-op.
 
@@ -308,6 +321,7 @@ def add_resume(path: str, label: str = "") -> int:
     bytes under different names are two resumes as far as the user is
     concerned, and the same file chosen twice is one.
     """
+    path = _attachable(path)
     c = conn()
     existing = resume_by_path(path)
     if existing is not None:

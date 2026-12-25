@@ -21,7 +21,8 @@ if (ROOT / "sushi" / "data" / "companies.jsonl").exists():
 binaries, hiddenimports = [], []
 # Packages that load files or plugins by name at run time.
 for pkg in ("browser_use", "pdfplumber", "pdfminer", "tokenizers", "onnxruntime",
-            "anthropic", "openai", "reportlab", "docx"):
+            "anthropic", "openai", "reportlab", "docx", "rapidocr", "pypdfium2",
+            "pypdfium2_raw", "cv2"):
     try:
         d, b, h = collect_all(pkg)
         datas += d; binaries += b; hiddenimports += h
