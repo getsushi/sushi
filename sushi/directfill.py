@@ -227,6 +227,25 @@ def tidy_label(label: str) -> str:
     return text.strip()
 
 
+#: Shared by the page scripts. Many boards are built from web components,
+#: whose fields sit in shadow roots that ``querySelector`` cannot see into.
+DEEP_JS = r"""
+  const deep = (sel, root = document, out = []) => {
+    for (const e of root.querySelectorAll('*')) {
+      if (e.matches(sel)) out.push(e);
+      if (e.shadowRoot && !(e.id || '').startsWith('sushi-')) deep(sel, e.shadowRoot, out);
+    }
+    return out;
+  };
+  const byKey = k => document.getElementById(k)
+    || document.querySelector(`[name="${CSS.escape(k)}"]`)
+    || document.querySelector(`[data-qa="${CSS.escape(k)}"]`)
+    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`)
+    || deep(`[data-sushi-key="${CSS.escape(k)}"]`)[0]
+    || null;
+"""
+
+
 #: Reads the form for *filling*: identity, label, current value and, where
 #: the field is a choice, the options it will actually take.
 #:
@@ -238,6 +257,10 @@ def tidy_label(label: str) -> str:
 READ_JS = r"""
 (() => {
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+/*DEEP*/
+  // Ids and labels belong to the shadow root they are written in.
+  const inRoot = (el, sel) => el.getRootNode().querySelector(sel);
+  const byId = (el, id) => el.getRootNode().getElementById(id);
 
   // A radio is labelled by its group, not by itself: the thing next to the
   // button says "Yes", and the question is the legend above the pair. This
@@ -290,7 +313,7 @@ READ_JS = r"""
     if (aria) return clean(aria);
     const by = grp.getAttribute('aria-labelledby');
     if (by) {
-      const n = document.getElementById(by.split(/\s+/)[0]);
+      const n = byId(el, by.split(/\s+/)[0]);
       if (n) return clean(n.innerText);
     }
     const legend = grp.querySelector('legend');
@@ -307,18 +330,18 @@ READ_JS = r"""
     const by = el.getAttribute('aria-labelledby');
     if (by) {
       const parts = by.split(/\s+/)
-        .map(id => document.getElementById(id))
+        .map(id => byId(el, id))
         .filter(Boolean).map(n => n.innerText);
       if (parts.length) return clean(parts.join(' '));
     }
     if (el.id) {
-      const lab = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      const lab = inRoot(el, `label[for="${CSS.escape(el.id)}"]`);
       if (lab) return clean(lab.innerText);
     }
     const wrap = el.closest('label');
     if (wrap) return clean(wrap.innerText);
     const prev = el.previousElementSibling;
-    if (prev && /label|span|div|p/i.test(prev.tagName)) return clean(prev.innerText);
+    if (prev && /^(label|span|div|p)$/i.test(prev.tagName) && clean(prev.innerText)) return clean(prev.innerText);
     // Lever, and plenty of hand-built forms, put the question in a div
     // above the box and only "Type your response" inside it. The
     // placeholder used to be the label, so six Entrata questions (expected
@@ -326,6 +349,19 @@ READ_JS = r"""
     // response" and came back unanswered.
     const above = containerText(el);
     if (above) return above;
+    // A component that keeps its question on the element wrapping it.
+    const host = el.getRootNode().host;
+    const named = host && (host.getAttribute('label') || host.getAttribute('aria-label'));
+    if (named) return clean(named);
+    // An upload hidden behind its own button: the heading sits before both.
+    if (el.type === 'file') {
+      let p = el.previousElementSibling;
+      for (let i = 0; p && i < 3; i++, p = p.previousElementSibling) {
+        if (p.querySelector('input, select, textarea') || p.matches('input, select, textarea')) break;
+        if (p.matches('button')) continue;
+        if (clean(p.innerText)) return clean(p.innerText);
+      }
+    }
     return clean(el.getAttribute('placeholder') || el.name || el.id);
   };
 
@@ -351,6 +387,11 @@ READ_JS = r"""
 
   const visible = el => {
     if (el.type === 'hidden') return false;
+    // Upload boxes are nearly always hidden behind a styled button. What
+    // matters is whether the part of the page holding them is showing.
+    if (el.type === 'file') {
+      return !!(el.parentElement && el.parentElement.getClientRects().length);
+    }
     const st = window.getComputedStyle(el);
     if (st.display === 'none' || st.visibility === 'hidden') return false;
     return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
@@ -419,13 +460,16 @@ READ_JS = r"""
   // A widget with no id cannot be found again when it comes to filling it,
   // so it is given one. Marking the page during a read is not free, but the
   // alternative is reading a control we have no way to write to.
-  let minted = 0;
+  // Counted across reads, so a later page never reuses an earlier key. Ids
+  // repeat from one shadow root to the next, so those get their own too.
   const keyOf = el => {
-    if (el.id) return el.id;
-    if (el.getAttribute('name')) return el.getAttribute('name');
+    const light = el.getRootNode() === document;
+    if (light && el.id) return el.id;
+    if (light && el.getAttribute('name')) return el.getAttribute('name');
     let k = el.getAttribute('data-sushi-key');
     if (!k) {
-      k = 'sushi-field-' + (++minted);
+      window.__sushiKeys = (window.__sushiKeys || 0) + 1;
+      k = 'sushi-field-' + window.__sushiKeys;
       el.setAttribute('data-sushi-key', k);
     }
     return k;
@@ -441,7 +485,7 @@ READ_JS = r"""
   let scope = document;
   if (forms.length) {
     const best = forms
-      .map(f => [f, f.querySelectorAll('input,textarea,select').length])
+      .map(f => [f, deep('input,textarea,select', f).length])
       .sort((a, b) => b[1] - a[1])[0];
     if (best && best[1] >= 3) scope = best[0];
   }
@@ -451,7 +495,7 @@ READ_JS = r"""
 
   const seen = new Set();
   const out = [];
-  for (const el of scope.querySelectorAll('input, textarea, select')) {
+  for (const el of deep('input, textarea, select', scope)) {
     if (!visible(el)) continue;
     // A field nobody can type into is not a field. Offering it means
     // planning an answer for it, reporting it filled, and submitting a form
@@ -461,9 +505,11 @@ READ_JS = r"""
     const type = (el.getAttribute('type') || tag).toLowerCase();
     if (['submit', 'button', 'reset', 'search', 'image'].includes(type)) continue;
 
-    const key = el.id || el.name || '';
-    if (!key) continue;
-    const groupKey = (type === 'radio' || type === 'checkbox') ? (el.name || key) : key;
+    // Plenty of forms give a box neither an id nor a name.
+    const grouped = (type === 'radio' || type === 'checkbox') && el.name
+      && el.getRootNode() === document;
+    const groupKey = grouped ? el.name : keyOf(el);
+    const key = groupKey;
     if (seen.has(groupKey)) continue;
 
     const label = labelFor(el).slice(0, 300);
@@ -471,7 +517,7 @@ READ_JS = r"""
     seen.add(groupKey);
 
     const optionLabel = r => clean(r.closest('label')?.innerText
-      || document.querySelector(`label[for="${CSS.escape(r.id)}"]`)?.innerText
+      || r.getRootNode().querySelector(`label[for="${CSS.escape(r.id)}"]`)?.innerText
       || r.value);
 
     let options = [];
@@ -481,7 +527,7 @@ READ_JS = r"""
       options = [...el.options].map(o => clean(o.text)).filter(Boolean);
       multiple = !!el.multiple;
     } else if (type === 'radio') {
-      options = [...scope.querySelectorAll(
+      options = [...el.getRootNode().querySelectorAll(
         `input[type="radio"][name="${CSS.escape(el.name || '')}"]`)]
         .map(optionLabel).filter(Boolean);
     } else if (type === 'checkbox') {
@@ -489,7 +535,7 @@ READ_JS = r"""
       // question, and it was read as a single unlabelled box: the options
       // were never collected, so nothing could ever be matched against
       // them and every one of these went to the user as unanswered.
-      const group = [...scope.querySelectorAll(
+      const group = [...el.getRootNode().querySelectorAll(
         `input[type="checkbox"][name="${CSS.escape(el.name || '')}"]`)];
       if (el.name && group.length > 1) {
         options = group.map(optionLabel).filter(Boolean);
@@ -515,7 +561,7 @@ READ_JS = r"""
 
     let value = '';
     if (type === 'radio' || type === 'checkbox') {
-      const checked = [...scope.querySelectorAll(
+      const checked = [...el.getRootNode().querySelectorAll(
         `input[name="${CSS.escape(el.name || key)}"]:checked`)];
       value = checked.map(c => clean(c.value)).join(', ');
     } else if (tag === 'select' && el.multiple) {
@@ -547,8 +593,7 @@ READ_JS = r"""
   // render a choice as a div you click with a list that appears. There is
   // no <select> and often no input either, so everything above walks
   // straight past the question — and it is usually a required one.
-  for (const el of scope.querySelectorAll(
-      '[role="combobox"], [aria-haspopup="listbox"]')) {
+  for (const el of deep('[role="combobox"], [aria-haspopup="listbox"]', scope)) {
     const tag = el.tagName.toLowerCase();
     if (['input', 'select', 'textarea'].includes(tag)) continue;
     if (!visible(el) || disabled(el)) continue;
@@ -582,9 +627,66 @@ READ_JS = r"""
       required: el.getAttribute('aria-required') === 'true',
     });
   }
+  // --- choices drawn as buttons ------------------------------------------
+  //
+  // Yes and No as two buttons, or as divs marked role="radio", with no
+  // input anywhere. These are usually the right-to-work and sponsorship
+  // questions, and unread they were not even reported as unanswered.
+  const CHOICE = /^(yes|no|n\/a|not sure|prefer not to (say|answer))$/i;
+  const groups = new Map();
+  for (const b of deep('[role="radio"], button, [role="button"]', scope)) {
+    if (!visible(b) || disabled(b) || b.matches('input')) continue;
+    const t = clean(b.innerText);
+    if (!t || t.length > 80) continue;
+    if (b.getAttribute('role') !== 'radio'
+        && (!CHOICE.test(t) || b.getAttribute('type') === 'submit')) continue;
+    if (!groups.has(b.parentElement)) groups.set(b.parentElement, []);
+    groups.get(b.parentElement).push(b);
+  }
+  for (const [box, buttons] of groups) {
+    if (!box || buttons.length < 2 || buttons.length > 8) continue;
+    if (box.querySelector('input[type="radio"]')) continue;
+    const texts = buttons.map(b => clean(b.innerText));
+    let label = clean(box.getAttribute('aria-label')
+      || (box.getAttribute('aria-labelledby') || '').split(/\s+/)
+           .map(id => (id && byId(box, id) || {}).innerText || '').join(' '));
+    for (let n = box, i = 0; !label && n && i < 4; i++, n = n.parentElement) {
+      if ([...n.querySelectorAll('input:not([type=hidden]):not([type=checkbox]), select, textarea')].length) break;
+      label = (n.innerText || '').split('\n').map(clean)
+        .find(t => t.length > 2 && !texts.includes(t)) || '';
+    }
+    label = label.slice(0, 300);
+    if (!label || JUNK.test(label)) continue;
+    const picked = buttons.find(b =>
+      ['aria-checked', 'aria-pressed', 'aria-selected'].some(a => b.getAttribute(a) === 'true')
+      || /(^|[\s_-])(selected|active|checked)($|[\s_-])/i.test(b.getAttribute('class') || ''));
+    out.push({
+      key: keyOf(box), label: label, type: 'radio',
+      value: picked ? clean(picked.innerText) : (box.getAttribute('data-sushi-picked') || ''),
+      options: texts, multiple: false, widget: 'buttons', readonly: false,
+      maxlength: 0,
+      required: /\*\s*$/.test(label) || box.getAttribute('aria-required') === 'true',
+    });
+  }
+
+  // --- rich-text boxes ----------------------------------------------------
+  for (const el of deep('[contenteditable="true"], [contenteditable=""]', scope)) {
+    if (!visible(el) || disabled(el)) continue;
+    if (el.getAttribute('role') !== 'textbox' && !el.closest('form')) continue;
+    const key = keyOf(el);
+    const label = labelFor(el).slice(0, 300);
+    if (!label || JUNK.test(label) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      key: key, label: label, type: 'textarea',
+      value: clean(el.innerText).slice(0, 2000), options: [], multiple: false,
+      widget: 'rich', readonly: false, maxlength: 0,
+      required: el.getAttribute('aria-required') === 'true',
+    });
+  }
   return JSON.stringify({fields: out});
 })()
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 
 def profile_value(key: str, profile: Profile) -> str:
@@ -981,6 +1083,17 @@ def _closest_option(value: str, options: list[str]) -> str:
             if not yes and ol in {"no", "n", "false"}:
                 return o
 
+    # "Phone country code": the answer to hand is the whole number, so take
+    # the code it starts with. +1 is shared by several countries: no guess.
+    if re.match(r"\+\d", want):
+        number = "+" + re.sub(r"\D", "", want)
+        coded = [(m.group(0), o) for o in opts if (m := re.search(r"\+\d{1,4}", o))]
+        starts = [(len(c), o) for c, o in coded if number.startswith(c)]
+        if starts:
+            best = [o for n, o in starts if n == max(n for n, _ in starts)]
+            if len(best) == 1:
+                return best[0]
+
     hits = [o for o in opts if want and want in o.strip().lower()]
     if len(hits) == 1:
         return hits[0]
@@ -1050,10 +1163,8 @@ FILL_JS = r"""
   const fire = (el, names) => names.forEach(n =>
     el.dispatchEvent(new Event(n, {bubbles: true})));
 
-  const find = key => document.getElementById(key)
-    || document.querySelector(`[name="${CSS.escape(key)}"]`)
-    || document.querySelector(`[data-qa="${CSS.escape(key)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(key)}"]`);
+/*DEEP*/
+  const find = byKey;
 
   const same = (a, b) => String(a || '').trim().toLowerCase()
     === String(b || '').trim().toLowerCase();
@@ -1112,6 +1223,27 @@ FILL_JS = r"""
     const el = find(item.key);
     if (!el) { out.missed.push(item.key); continue; }
     if (el.disabled || el.readOnly) { out.missed.push(item.key); continue; }
+    if (item.widget === 'buttons' || item.widget === 'rich') {
+      reveal(el);
+      if (item.widget === 'buttons') {
+        const b = [...el.querySelectorAll('[role="radio"], button, [role="button"]')]
+          .find(x => same(x.innerText, item.value));
+        if (!b) { out.missed.push(item.key); continue; }
+        b.click();
+        // Remembered, because not every page marks which one is chosen, and
+        // a second click on some of them takes the answer back off.
+        el.setAttribute('data-sushi-picked', item.value);
+      } else {
+        el.focus();
+        document.execCommand('selectAll', false, null);
+        document.execCommand('insertText', false, item.value);
+        if (!el.innerText.trim()) { el.textContent = item.value; fire(el, ['input']); }
+        fire(el, ['change', 'blur']);
+      }
+      out.filled.push(item.key);
+      if (item.guess) { flag(el, item.basis || ''); out.guessed.push(item.key); }
+      continue;
+    }
     const tag = el.tagName.toLowerCase();
     const type = (el.getAttribute('type') || '').toLowerCase();
     // Every answer this question takes. One, for all but a multiple select
@@ -1135,10 +1267,10 @@ FILL_JS = r"""
         }
         fire(el, ['input', 'change']);
       } else if (type === 'radio' || type === 'checkbox') {
-        const group = [...document.querySelectorAll(
-          `input[name="${CSS.escape(el.name || item.key)}"]`)];
+        const group = el.name ? [...el.getRootNode().querySelectorAll(
+          `input[name="${CSS.escape(el.name)}"]`)] : [el];
         const labelOf = r => (r.closest('label')?.innerText
-          || document.querySelector(`label[for="${CSS.escape(r.id)}"]`)?.innerText
+          || r.getRootNode().querySelector(`label[for="${CSS.escape(r.id)}"]`)?.innerText
           || r.value || '').trim();
 
         // A group of tick-boxes takes every answer, not the first one that
@@ -1232,7 +1364,7 @@ FILL_JS = r"""
   }
   return JSON.stringify(out);
 })(PLAN_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 
 # --- the part that does need a model -----------------------------------------
@@ -1860,9 +1992,8 @@ def fill_script(plan: Plan) -> str:
 #: A real click is what every one of these widgets is built to expect.
 RECT_JS = r"""
 ((key) => {
-  const find = k => document.getElementById(k)
-    || document.querySelector(`[name="${CSS.escape(k)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`);
+/*DEEP*/
+  const find = byKey;
   const el = find(key);
   if (!el) return '';
   // 'instant', explicitly. Greenhouse's boards set `scroll-behavior:
@@ -1887,15 +2018,14 @@ RECT_JS = r"""
   if (r.bottom < 0 || r.top > window.innerHeight) return '';
   return JSON.stringify({x: r.left + r.width / 2, y: r.top + r.height / 2});
 })(KEY_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 #: Where the option to click is, having scrolled it into view inside its
 #: own list. Returns "" when the list has not appeared or holds no match.
 OPTION_RECT_JS = r"""
 ((key, text) => {
-  const find = k => document.getElementById(k)
-    || document.querySelector(`[name="${CSS.escape(k)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`);
+/*DEEP*/
+  const find = byKey;
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
   const vis = n => !!(n.offsetWidth || n.offsetHeight || n.getClientRects().length);
   const el = find(key);
@@ -1975,7 +2105,7 @@ OPTION_RECT_JS = r"""
   return JSON.stringify({x: r.left + r.width / 2, y: r.top + r.height / 2,
                          text: clean(hit.innerText || hit.textContent)});
 })(KEY_JSON, TEXT_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 #: How many choice menus are open anywhere on the page. Used to notice a
 #: menu that refused to close before it covers the next field.
@@ -2029,9 +2159,8 @@ MARK_JS = r"""
     } catch (e) { /* a page without a head is not worth failing over */ }
   };
 
-  const find = k => document.getElementById(k)
-    || document.querySelector(`[name="${CSS.escape(k)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`);
+/*DEEP*/
+  const find = byKey;
 
   // The control the user would click. A tick box or a radio is a few
   // pixels of box with the label beside it, so the ring goes round the
@@ -2090,7 +2219,7 @@ MARK_JS = r"""
   }
   return hit ? 'marked:' + hit : 'missing';
 })(KEYS_JSON, STATE_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 
 def mark_script(key: str, state: str) -> str:
@@ -2136,8 +2265,8 @@ NEXT_JS = r"""
     const r = el.getBoundingClientRect();
     return r.width > 10 && r.height > 8;
   };
-  const nodes = [...document.querySelectorAll(
-    'button, [role="button"], input[type="button"], input[type="submit"], a')];
+/*DEEP*/
+  const nodes = deep('button, [role="button"], input[type="button"], input[type="submit"], a');
   for (const el of nodes) {
     const text = clean(el.innerText || el.value || el.getAttribute('aria-label'));
     if (!text || text.length > 40) continue;
@@ -2152,23 +2281,28 @@ NEXT_JS = r"""
   }
   return '';
 })()
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 #: What page we are on, for telling "it advanced" from "it refused".
 #: The URL alone is not enough — a single-page app changes its fields
 #: without changing its address.
 STEP_ID_JS = r"""
 (() => {
+/*DEEP*/
+  // Only what is showing: a form that keeps every step in the page and
+  // hides all but one looked like it had not moved when Next was pressed.
   const keys = [];
-  for (const el of document.querySelectorAll('input, textarea, select')) {
-    const k = el.id || el.getAttribute('name') || '';
+  for (const el of deep('input, textarea, select')) {
+    if (!el.getClientRects().length) continue;
+    const k = el.id || el.getAttribute('name') || el.getAttribute('data-sushi-key')
+      || el.getAttribute('placeholder') || el.type;
     const t = (el.getAttribute('type') || '').toLowerCase();
     if (k && t !== 'hidden') keys.push(k);
   }
   keys.sort();
   return location.pathname + '|' + keys.join(',');
 })()
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 
 def rect_script(key: str) -> str:
@@ -2189,9 +2323,8 @@ def option_rect_script(key: str, text: str) -> str:
 #: as well — all three are sent, because which one works varies by widget.
 REVEAL_JS = r"""
 ((key) => {
-  const find = k => document.getElementById(k)
-    || document.querySelector(`[name="${CSS.escape(k)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`);
+/*DEEP*/
+  const find = byKey;
   const el = find(key);
   if (!el) return 'missing';
   try { el.scrollIntoView({block: 'center'}); } catch (e) { }
@@ -2207,7 +2340,7 @@ REVEAL_JS = r"""
     {bubbles: true, key: 'ArrowDown', code: 'ArrowDown', keyCode: 40}));
   return 'opened';
 })(KEY_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 #: Read the options of a control that is now open, then shut it again.
 #:
@@ -2218,9 +2351,8 @@ REVEAL_JS = r"""
 #: answer and clicking the match, which is what the typeahead path does.
 OPTIONS_JS = r"""
 ((key, cap) => {
-  const find = k => document.getElementById(k)
-    || document.querySelector(`[name="${CSS.escape(k)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`);
+/*DEEP*/
+  const find = byKey;
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
   const vis = n => !!(n.offsetWidth || n.offsetHeight || n.getClientRects().length);
   const el = find(key);
@@ -2250,7 +2382,7 @@ OPTIONS_JS = r"""
 
   return JSON.stringify({options: options.slice(0, cap), total: total});
 })(KEY_JSON, CAP_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 #: Past this an option list is a search box with a catalogue behind it, not
 #: a choice to put in front of a model.
@@ -2275,9 +2407,8 @@ def needs_options(f: dict) -> bool:
 #: suggestions are fetched.
 OPEN_JS = r"""
 ((key, text, widget) => {
-  const find = k => document.getElementById(k)
-    || document.querySelector(`[name="${CSS.escape(k)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`);
+/*DEEP*/
+  const find = byKey;
   const el = find(key);
   if (!el) return 'missing';
   try { el.scrollIntoView({block: 'center'}); } catch (e) { }
@@ -2314,14 +2445,13 @@ OPEN_JS = r"""
   }
   return 'opened';
 })(KEY_JSON, TEXT_JSON, WIDGET_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 #: Click the option that matches. Run after the list has had time to appear.
 PICK_JS = r"""
 ((key, text) => {
-  const find = k => document.getElementById(k)
-    || document.querySelector(`[name="${CSS.escape(k)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`);
+/*DEEP*/
+  const find = byKey;
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
   const el = find(key);
   if (!el) return 'missing';
@@ -2370,7 +2500,7 @@ PICK_JS = r"""
   hit.click();
   return 'picked:' + clean(hit.innerText);
 })(KEY_JSON, TEXT_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 #: What the control is showing now, so the pick can be verified rather than
 #: assumed. A dropdown that silently refused the click is the whole reason
@@ -2384,9 +2514,8 @@ PICK_JS = r"""
 #: question, and retried on all three passes.
 VERIFY_JS = r"""
 ((key) => {
-  const find = k => document.getElementById(k)
-    || document.querySelector(`[name="${CSS.escape(k)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`);
+/*DEEP*/
+  const find = byKey;
   const el = find(key);
   if (!el) return '';
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
@@ -2413,7 +2542,7 @@ VERIFY_JS = r"""
   }
   return clean(el.innerText || el.textContent);
 })(KEY_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 
 #: Undo a typeahead that was typed into and never committed. The text left
@@ -2422,9 +2551,8 @@ VERIFY_JS = r"""
 #: on some widgets it is submitted as free text.
 CLEAR_JS = r"""
 ((key) => {
-  const find = k => document.getElementById(k)
-    || document.querySelector(`[name="${CSS.escape(k)}"]`)
-    || document.querySelector(`[data-sushi-key="${CSS.escape(k)}"]`);
+/*DEEP*/
+  const find = byKey;
   const el = find(key);
   if (!el || !('value' in el) || !el.value) return 'nothing';
   const tag = el.tagName.toLowerCase();
@@ -2439,7 +2567,7 @@ CLEAR_JS = r"""
   try { el.blur(); } catch (e) { }
   return 'cleared';
 })(KEY_JSON)
-"""
+""".replace("/*DEEP*/", DEEP_JS)
 
 
 def clear_script(key: str) -> str:

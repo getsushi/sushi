@@ -1753,6 +1753,20 @@ _EMBED_JS = r"""
     const r = f.getBoundingClientRect();
     out.push({src: src, area: Math.round(r.width * r.height)});
   }
+  // A company's own application server, or a board not on the list: a large
+  // frame from elsewhere whose address says it is about applying.
+  if (!out.length) {
+    for (const f of document.querySelectorAll('iframe[src]')) {
+      let u;
+      try { u = new URL(f.src); } catch (e) { continue; }
+      if (!/^https?:$/.test(u.protocol) || u.origin === location.origin) continue;
+      if (!/(apply|application|career|recruit|vacanc|candidate|job)/i.test(u.pathname)) continue;
+      if (/(youtube|vimeo|google|recaptcha|hcaptcha|facebook|doubleclick|stripe)\./i.test(u.hostname)) continue;
+      const r = f.getBoundingClientRect();
+      if (r.width < 300 || r.height < 250) continue;
+      out.push({src: f.src, area: Math.round(r.width * r.height)});
+    }
+  }
   // The biggest one: a tracking pixel is also an iframe.
   out.sort((a, b) => b.area - a.area);
   return JSON.stringify(out.length ? out[0].src : '');
@@ -1942,39 +1956,47 @@ async def _upload(session: Any, key: str, path: str) -> bool:
     """Attach a file to an input, the way the file chooser would.
 
     CDP's setFileInputFiles is the only reliable route: a file input's value
-    cannot be assigned from script, by design.
+    cannot be assigned from script, by design. An input the selectors cannot
+    reach (inside a shadow root, or known only by Sushi's own mark) is found
+    by script and handed over as an object.
     """
+    from . import directfill
+
     cdp = await _cdp(session, focus=False)
+    find = ("(() => {" + directfill.DEEP_JS
+            + f" return byKey({json.dumps(key)}); }})()")
     try:
         doc = await cdp.cdp_client.send.DOM.getDocument(
             {"depth": -1}, session_id=cdp.session_id)
-        root = doc["root"]["nodeId"]
-        selector_id = key
-        for selector in (f'#{key}', f'[name="{key}"]'):
-            found = await cdp.cdp_client.send.DOM.querySelector(
-                {"nodeId": root, "selector": selector},
-                session_id=cdp.session_id)
-            node = found.get("nodeId")
-            if node:
-                await cdp.cdp_client.send.DOM.setFileInputFiles(
-                    {"files": [path], "nodeId": node},
+        target: dict[str, Any] = {}
+        for selector in (f"#{key}", f'[name="{key}"]'):
+            try:
+                found = await cdp.cdp_client.send.DOM.querySelector(
+                    {"nodeId": doc["root"]["nodeId"], "selector": selector},
                     session_id=cdp.session_id)
-                # CDP puts the file on the element, and nothing else happens.
-                # A React uploader renders from its own state and only updates
-                # it on the change event a real chooser would have fired — so
-                # without this the file is attached as far as the DOM is
-                # concerned and invisible as far as the page is concerned.
-                await _evaluate(session, f"""
-                  (() => {{
-                    const el = document.getElementById({selector_id!r})
-                      || document.querySelector('[name="{key}"]');
-                    if (!el) return 'missing';
-                    for (const name of ['input', 'change']) {{
-                      el.dispatchEvent(new Event(name, {{bubbles: true}}));
-                    }}
-                    return el.files.length ? el.files[0].name : 'none';
-                  }})()""")
-                return True
+            except Exception:                       # noqa: BLE001
+                continue                # a key that is not valid CSS
+            if found.get("nodeId"):
+                target = {"nodeId": found["nodeId"]}
+                break
+        if not target:
+            found = await cdp.cdp_client.send.Runtime.evaluate(
+                {"expression": find}, session_id=cdp.session_id)
+            handle = (found.get("result") or {}).get("objectId")
+            if not handle:
+                return False
+            target = {"objectId": handle}
+        await cdp.cdp_client.send.DOM.setFileInputFiles(
+            {"files": [path], **target}, session_id=cdp.session_id)
+        # CDP puts the file on the element, and nothing else happens. A React
+        # uploader renders from its own state and only updates it on the
+        # change event a real chooser would have fired.
+        await _evaluate(session, "(() => {" + directfill.DEEP_JS
+                        + f""" const el = byKey({json.dumps(key)});
+            if (el) for (const n of ['input', 'change'])
+              el.dispatchEvent(new Event(n, {{bubbles: true}}));
+            return 'ok'; }})()""")
+        return True
     except Exception as exc:                        # noqa: BLE001
         log.info("direct: upload to %s failed (%s)", key, exc)
     return False
