@@ -8,21 +8,25 @@ All notable changes to Sushi are recorded here. The format follows
 
 ### Added
 
-- Scanned PDF CVs, and CVs saved as PNG, JPG or WEBP, are read with OCR on your
-  computer (#1). A picture CV is attached to applications as a PDF.
 - When Insane Mode cannot switch on, a toast says why and offers the way to
   fix it.
+- Scanned PDF CVs, and CVs saved as PNG, JPG or WEBP, are read with OCR on your
+  computer (#1). A picture CV is attached to applications as a PDF.
 
 ### Fixed
 
-- Sidebar: Settings is highlighted when open, long names are shortened cleanly,
-  the Home alert is labelled and stays visible when folded, rows work from the
-  keyboard, and the folded state is remembered.
 - Form filling now handles web-component (shadow DOM) fields, fields with no id
   or name, hidden upload boxes, Yes/No buttons, rich-text boxes, multi-step
   forms, embedded forms on other servers and phone country code lists.
 - The company list that scans add to is kept with your data, not inside the
   program folder, which installed apps cannot write to.
+- macOS and Linux: the window can be resized and uses the system frame,
+  sign-in terminals open reliably, Ollama installs with Homebrew on macOS, tools
+  installed through nvm, Volta, bun or pnpm are found, and shortcuts and fonts
+  match the system.
+- Sidebar: Settings is highlighted when open, long names are shortened cleanly,
+  the Home alert is labelled and stays visible when folded, rows work from the
+  keyboard, and the folded state is remembered.
 
 ## [Unreleased]
 

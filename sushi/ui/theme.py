@@ -150,18 +150,20 @@ _PAD_CHIP = 7
 # back to a face with no glyphs, which renders the entire app as tofu boxes.
 # So the fallback chain lives in these lists, which QFont.setFamilies does
 # honour, and `resolve_families` picks the one real name the stylesheet gets.
-DISPLAY_FAMILIES = ["Bricolage Grotesque", "Segoe UI", "Helvetica Neue", "Arial"]
+DISPLAY_FAMILIES = ["Bricolage Grotesque", "Segoe UI", "Helvetica Neue", "Arial",
+                    "Ubuntu", "Cantarell", "Noto Sans", "DejaVu Sans"]
 # Deliberately *not* "Segoe UI Variable Text". Windows lists it, and asking
 # for it by name resolves fine — but routed through a stylesheet Qt maps it to
 # the internal face "Segoe UI Variable 65" and renders Tahoma, which is wider
 # and heavier and was quietly the body face of the whole app. Plain Segoe UI
 # ships with every Windows since Vista and is what the earlier design's own stack falls back
 # to anyway.
-BODY_FAMILIES = ["Inter", "Segoe UI", "Helvetica Neue", "Arial"]
+BODY_FAMILIES = ["Inter", "Segoe UI", "Helvetica Neue", "Arial",
+                 "Ubuntu", "Cantarell", "Noto Sans", "DejaVu Sans"]
 # Metadata — "via Greenhouse", a salary band, "autonomous v3.4", the model
 # line under the chat — is set in mono. It is the design's way of marking the
 # difference between prose the app wrote and facts it is reporting.
-MONO_FAMILIES = ["Cascadia Mono", "Consolas", "JetBrains Mono",
+MONO_FAMILIES = ["Cascadia Mono", "Consolas", "Menlo", "JetBrains Mono",
                  "DejaVu Sans Mono", "Courier New"]
 
 #: The single family name interpolated into the stylesheet. Replaced at

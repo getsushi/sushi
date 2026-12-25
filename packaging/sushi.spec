@@ -58,6 +58,9 @@ if IS_MAC:
         icon=str(ROOT / "sushi" / "data" / "logo.icns"),
         bundle_identifier="app.sushi.desktop",
         info_plist={"NSHighResolutionCapable": True,
+                    # Asked for when Sushi opens Terminal for a tool's sign-in.
+                    "NSAppleEventsUsageDescription":
+                        "Sushi opens Terminal so you can sign in to your AI tool.",
                     "LSMinimumSystemVersion": "11.0",
                     "CFBundleShortVersionString": "1.0.0"},
     )

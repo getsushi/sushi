@@ -18,9 +18,6 @@ cannot work (no winget, a locked-down work laptop).
 from __future__ import annotations
 
 import re
-import shutil
-import subprocess
-import sys
 import threading
 
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
@@ -29,6 +26,7 @@ from PyQt6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QProgressBar,
                              QVBoxLayout, QWidget)
 
 from .. import setup_agent
+from ..osinfo import open_terminal
 from . import theme
 from .components import button, card, faint
 
@@ -42,20 +40,6 @@ class _Bus(QObject):
     line = pyqtSignal(str, str)             # step, live text
     progress = pyqtSignal(float, str)       # download fraction, words
     hw = pyqtSignal(object, object)         # Hardware, Pick
-
-
-def open_terminal(cmd: str) -> None:
-    """A visible terminal window running ``cmd``, left open afterwards."""
-    if sys.platform == "win32":
-        subprocess.Popen(["cmd", "/c", "start", "Sushi sign-in", "cmd", "/k", cmd])
-    elif sys.platform == "darwin":
-        subprocess.Popen(["osascript", "-e",
-                          f'tell application "Terminal" to do script "{cmd}"'])
-    else:
-        for term in ("x-terminal-emulator", "gnome-terminal", "konsole", "xterm"):
-            if shutil.which(term):
-                subprocess.Popen([term, "-e", f"bash -c '{cmd}; exec bash'"])
-                return
 
 
 class CliGuide(QWidget):

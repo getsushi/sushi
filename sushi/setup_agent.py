@@ -46,6 +46,11 @@ _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 # --- PATH ---------------------------------------------------------------------
 
+def _version(bin_dir: Path) -> tuple[int, ...]:
+    """(20, 11, 1) from .../v20.11.1/bin, so v9 does not sort above v20."""
+    return tuple(int(n) for n in re.findall(r"\d+", bin_dir.parent.name))
+
+
 def _extra_dirs() -> list[str]:
     home = Path.home()
     if WIN:
@@ -54,8 +59,15 @@ def _extra_dirs() -> list[str]:
         return [str(Path(appdata) / "npm"), str(Path(local) / "Programs" / "Ollama"),
                 str(home / ".local" / "bin"), r"C:\Program Files\nodejs",
                 str(Path(local) / "Microsoft" / "WindowsApps")]
+    # A desktop launch sees none of what a shell profile adds, so the places
+    # Node version managers put their tools are named here too.
+    node = sorted(home.glob(".nvm/versions/node/*/bin"), key=_version, reverse=True)
     return ["/opt/homebrew/bin", "/usr/local/bin", str(home / ".local" / "bin"),
             str(home / ".opencode" / "bin"), str(home / ".npm-global" / "bin"),
+            str(home / ".volta" / "bin"), str(home / ".bun" / "bin"),
+            str(home / ".local" / "share" / "pnpm"), str(home / "Library" / "pnpm"),
+            str(home / ".local" / "share" / "fnm" / "aliases" / "default" / "bin"),
+            *map(str, node), "/snap/bin",
             "/Applications/Ollama.app/Contents/Resources"]
 
 

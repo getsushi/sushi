@@ -28,6 +28,7 @@ from PyQt6.QtCore import (QEasingCurve, QParallelAnimationGroup,
 from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QScrollArea,
                              QSizePolicy, QVBoxLayout, QWidget)
 
+from .. import osinfo
 from . import icons, theme
 from .components import ElidedLabel, IconTile, icon_button
 
@@ -246,7 +247,7 @@ class Sidebar(QFrame):
         bl.addWidget(word)
         bl.addStretch(1)
         self._brand_word = word
-        tip = "Hide or show the sidebar  (Ctrl+B)"
+        tip = f"Hide or show the sidebar  ({osinfo.shortcut_text('Ctrl+B')})"
         self._toggle_open = icon_button("panel-left", tip, self.toggle_requested.emit)
         bl.addWidget(self._toggle_open, 0, Qt.AlignmentFlag.AlignVCenter)
         bv.addWidget(brand)

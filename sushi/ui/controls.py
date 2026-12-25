@@ -18,6 +18,7 @@ from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPen, QPolygonF, QRadialGradient
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QWidget
 
+from .. import osinfo
 from . import theme
 
 
@@ -275,6 +276,9 @@ class WindowButtons(QWidget):
         self.close_btn.clicked.connect(on_close)
         for b in (self.min_btn, self.max_btn, self.close_btn):
             row.addWidget(b)
+        # The system frame has its own three; two sets would be one too many.
+        if not osinfo.CUSTOM_CHROME:
+            self.hide()
 
     def set_maximised(self, on: bool) -> None:
         self.max_btn.set_maximised(on)

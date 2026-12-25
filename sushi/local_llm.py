@@ -176,6 +176,7 @@ STEP3_HINT = ("Opens a window running “{cmd}”. About 4.7 GB; leave it to "
               "finish, then press Test it.")
 INSTALL = ("winget install --id Ollama.Ollama -e --accept-source-agreements "
            "--accept-package-agreements" if _sys.platform == "win32"
+           else "brew install --cask ollama" if _sys.platform == "darwin"
            else "curl -fsSL https://ollama.com/install.sh | sh")
 LOGIN = "ollama pull qwen2.5:7b"
 SITE = "https://ollama.com/download"

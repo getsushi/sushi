@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel,
 from .. import learning, storage
 from ..assistant import AssistantContext, parse_pairs
 from ..config import DATA_DIR, ensure_dirs, load_settings
+from .. import osinfo
 from ..cv import SUPPORTED, TYPES_LABEL, build_profile, extract_text
 from ..extras import (RESUME_MODE_WORDS, autoapply_preview,
                       load_apply_settings, load_autoapply, note_applied,
@@ -214,7 +215,9 @@ class MainWindow(QWidget):
         # The earlier design draws its own title bar, so the system one goes. The resize
         # borders it takes with it are put back in nativeEvent below, and the
         # corners are rounded by DWM in _round_corners.
-        self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
+        # Windows only; macOS and Linux keep the system frame (see osinfo).
+        if osinfo.CUSTOM_CHROME:
+            self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
         self._size_to_screen(1420, 920)
 
         self.pool = QThreadPool.globalInstance()
@@ -574,7 +577,7 @@ class MainWindow(QWidget):
 
         # The show/hide button moved into the sidebar. Kept, hidden, for
         # anything that still refers to it.
-        self.toggle_btn = icon_button("panel-left", "Hide or show the sidebar  (Ctrl+B)",
+        self.toggle_btn = icon_button("panel-left", f"Hide or show the sidebar  ({osinfo.shortcut_text('Ctrl+B')})",
                                       self._toggle_sidebar)
         self.toggle_btn.setVisible(False)
 

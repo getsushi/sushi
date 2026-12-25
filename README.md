@@ -137,6 +137,16 @@ Activate the environment:
 source .venv/bin/activate
 ```
 
+On Linux, Qt needs a few system libraries. On Ubuntu or Debian:
+
+```bash
+sudo apt install python3-venv libxcb-cursor0 libxkbcommon-x11-0 libegl1 libgl1
+```
+
+On macOS and Linux Sushi uses the system's own window frame. A downloaded
+macOS build is not signed, so open it the first time with right-click, then
+**Open** (or allow it under System Settings, Privacy & Security).
+
 Install the dependencies and the browser:
 
 ```bash
