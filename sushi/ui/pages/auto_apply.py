@@ -356,7 +356,7 @@ class AutoApplyPage(Page):
             self._loading = True
             self.arm_btn.setChecked(False)
             self._loading = False
-            self.app.set_status(self.app._insane_blocked_note())
+            self.app.explain_insane_blocked()
             self.console_note.setText(self.app._insane_blocked_note())
             return
         self.cfg.enabled = on

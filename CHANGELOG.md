@@ -6,6 +6,11 @@ All notable changes to Sushi are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+
+- When Insane Mode cannot switch on, a toast says why and offers the way to
+  fix it.
+
 ### Fixed
 
 - The company list that scans add to is kept with your data, not inside the

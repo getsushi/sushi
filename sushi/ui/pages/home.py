@@ -603,7 +603,7 @@ class HomePage(Page):
     def _toggle(self, on: bool) -> None:
         if on and self.app.applies_myself():
             self.switch.set_state(False)
-            self.app.set_status(self.app._insane_blocked_note())
+            self.app.explain_insane_blocked()
             return
         cfg = load_autoapply()
         cfg.enabled = on

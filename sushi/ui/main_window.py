@@ -43,6 +43,7 @@ from . import dialogs, icons, theme
 from .assistant_panel import AssistantPanel
 from .brand import SushiMark
 from .components import ElidedLabel, button, icon_button, label
+from .toast import Toasts
 from .controls import WindowButtons, WindowDrag
 from .locations import LOCATIONS_CHOSEN
 from .pages.alljobs import AllJobsPage
@@ -208,6 +209,7 @@ class MainWindow(QWidget):
         self.setWindowTitle("Sushi · your job search, handled")
         self.setStyleSheet(theme.STYLESHEET)
         self.setAcceptDrops(True)
+        self.toasts = Toasts(self)
 
         # The earlier design draws its own title bar, so the system one goes. The resize
         # borders it takes with it are put back in nativeEvent below, and the
@@ -641,7 +643,7 @@ class MainWindow(QWidget):
 
         cfg = load_autoapply()
         if not cfg.enabled and self.applies_myself():
-            self.set_status(self._insane_blocked_note())
+            self.explain_insane_blocked()
             return
         cfg.enabled = not cfg.enabled
         save_autoapply(cfg)
@@ -1709,6 +1711,24 @@ class MainWindow(QWidget):
                     "“Sushi applies” in Settings → Apply settings.")
         return "Insane mode needs a model. Add one in Settings."
 
+    def explain_insane_blocked(self, note: str = "") -> None:
+        """Say why Insane mode would not switch on, where it will be seen.
+
+        The status line alone was missed: the switch flicked back and nothing
+        appeared to have happened.
+        """
+        note = note or self._insane_blocked_note()
+        self.set_status(note)
+        if not self._profile:
+            where, button, sub = "Profile", "Open Profile", \
+                "Sushi needs your CV before it can apply for you."
+        else:
+            where, button = "Settings", "Open Settings"
+            sub = (note if self.applies_myself() else
+                   "Pick an AI model in Settings first.")
+        self.toasts.show("Insane Mode can't switch on", sub, button,
+                         lambda: self.navigate(where))
+
     def mark_submitted(self, role) -> None:
         """The user says they sent it. Recorded exactly as a detected hand
         submission is, so the row leaves "Needs you" everywhere."""
@@ -2146,8 +2166,7 @@ class MainWindow(QWidget):
                 cfg.enabled = False
                 save_autoapply(cfg)
             self._autoapply_armed = False
-            self.set_status(note if self._profile else
-                            "Insane mode needs your CV first. Profile → Read my CV.")
+            self.explain_insane_blocked(note)
             self.autoapply_changed.emit(False, note)
             self._rows_blocked(note)
             self.refresh_chrome()
