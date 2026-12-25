@@ -29,12 +29,15 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QScrollArea,
                              QSizePolicy, QVBoxLayout, QWidget)
 
 from . import icons, theme
-from .components import IconTile, icon_button
+from .components import ElidedLabel, IconTile, icon_button
 
 # The design's drawer is 256px. The rail is 64 — a 24px tile plus the row's
 # own gutters, so a collapsed row is exactly a centred tile.
 OPEN_WIDTH = 256
 RAIL_WIDTH = 64
+#: Footer margins that keep the avatar on the nav icons' centre line.
+_FOOT_OPEN = (17, 8, 17, 14)
+_FOOT_RAIL = (12, 8, 12, 14)
 
 #: (key, icon, tint, ink, trailing-kind). ``key`` is also the page title.
 #: Trailing kinds: "count" a number, "chevron" a disclosure, "" nothing.
@@ -72,8 +75,11 @@ class NavRow(QFrame):
         self._trailing_kind = trailing
         self.setObjectName("NavRow")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip(key)
+        self.setAccessibleName(key)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setMinimumHeight(40)
+        self._collapsed = False
+        self._tip = ""
 
         row = QHBoxLayout(self)
         row.setContentsMargins(9, 0, 10, 0)
@@ -92,11 +98,43 @@ class NavRow(QFrame):
         self.badge = QLabel("")
         self.badge.setObjectName("BadgeNew")
         self.badge.setVisible(False)
-        row.addWidget(self.badge)
+        self.badge.setFixedHeight(18)
+        row.addWidget(self.badge, 0, Qt.AlignmentFlag.AlignVCenter)
         self.chevron = QLabel()
         self.chevron.setPixmap(icons.pixmap("chevron-right", 14, theme.LINE_3))
         self.chevron.setVisible(trailing == "chevron")
         row.addWidget(self.chevron)
+        # The alert's stand-in on the rail, where there is no room for it.
+        self.dot = QFrame(self)
+        self.dot.setFixedSize(8, 8)
+        self.dot.setStyleSheet(f"background:{theme.ACCENT};border:none;border-radius:3px;")
+        self.dot.hide()
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.clicked.emit(self.key)
+            return
+        super().keyPressEvent(event)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self.dot.move(self.width() // 2 + 7, 8)
+
+    def set_alert(self, n: int, meaning: str) -> None:
+        """A count that asks something of you: a solid pill, or a dot."""
+        self._tip = f"{n:,} {meaning}" if n else ""
+        self.badge.setText(f"{n:,}" if n else "")
+        self.badge.setObjectName("BadgeAlert")
+        self.badge.style().unpolish(self.badge)
+        self.badge.style().polish(self.badge)
+        self._show_extras()
+
+    def _show_extras(self) -> None:
+        has = bool(self.badge.text())
+        self.badge.setVisible(has and not self._collapsed)
+        self.dot.setVisible(has and self._collapsed)
+        tip = f"{self.key}: {self._tip}" if self._tip else self.key
+        self.setToolTip(tip if self._collapsed or self._tip else "")
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
         if event.button() == Qt.MouseButton.LeftButton:
@@ -129,12 +167,13 @@ class NavRow(QFrame):
 
     def set_badge(self, text: str) -> None:
         self.badge.setText(text)
-        self.badge.setVisible(bool(text))
+        self._show_extras()
 
     def set_collapsed(self, on: bool) -> None:
+        self._collapsed = on
         self.name.setVisible(not on)
         self.count.setVisible(not on)
-        self.badge.setVisible(not on and bool(self.badge.text()))
+        self._show_extras()
         self.chevron.setVisible(not on and self._trailing_kind == "chevron")
         self.layout().setContentsMargins(9, 0, 9 if on else 10, 0)
 
@@ -176,6 +215,7 @@ class Sidebar(QFrame):
         # should start.
 
         body = QWidget()
+        self._body = body
         # Scoped to this widget, never bare. An unscoped
         # `background: transparent` on a container is inherited by every
         # descendant *and* outranks the application stylesheet, because a
@@ -236,6 +276,7 @@ class Sidebar(QFrame):
                 row = NavRow(key, icon, tint, ink, trailing)
                 row.clicked.connect(self.navigate.emit)
                 self._rows[key] = row
+                row.set_collapsed(False)
                 g.add(row)
             bv.addWidget(g)
             self._groups.append(g)
@@ -247,27 +288,28 @@ class Sidebar(QFrame):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         root.addWidget(scroll, 1)
-        root.addWidget(self._footer())
+        self._footer_box = self._footer()
+        root.addWidget(self._footer_box)
 
     # --- footer ---------------------------------------------------------------
 
     def _footer(self) -> QWidget:
-        """The wireframe's foot: a MODE box, then you, with Settings."""
+        """The mode box, then you: the way into Settings."""
         wrap = QFrame()
         wrap.setObjectName("SidebarFooter")
         wrap.setStyleSheet("QFrame#SidebarFooter{background:transparent;border:none;}")
         col = QVBoxLayout(wrap)
-        col.setContentsMargins(16, 8, 16, 16)
+        col.setContentsMargins(*_FOOT_OPEN)      # level with the rows above
         self._footer_col = col
-        col.setSpacing(14)
+        col.setSpacing(8)
 
-        self._mode_box = QFrame()
+        self._mode_box = _Press(lambda: self.navigate.emit("Home"), "Mode")
         self._mode_box.setObjectName("ModeBox")
         self._mode_box.setStyleSheet(
             f"QFrame#ModeBox{{background:{theme.SURFACE};border:1px solid {theme.LINE_2};"
             f"border-radius:{theme.R_TILE}px;}}"
+            f"QFrame#ModeBox:hover,QFrame#ModeBox:focus{{border-color:{theme.LINE_3};}}"
             "QFrame#ModeBox QLabel{background:transparent;border:none;}")
-        self._mode_box.setCursor(Qt.CursorShape.PointingHandCursor)
         mv = QVBoxLayout(self._mode_box)
         mv.setContentsMargins(12, 9, 12, 10)
         mv.setSpacing(2)
@@ -277,43 +319,45 @@ class Sidebar(QFrame):
         self.mode_lbl.setStyleSheet(f"color:{theme.INK};font-size:{theme.SIZE_SMALL}px;")
         mv.addWidget(cap)
         mv.addWidget(self.mode_lbl)
-        self._mode_box.mousePressEvent = lambda _e: self.navigate.emit("Home")
         col.addWidget(self._mode_box)
 
-        row = QHBoxLayout()
-        row.setSpacing(11)
+        self._account = _Press(lambda: self.navigate.emit("Settings"), "Settings")
+        self._account.setObjectName("Account")
+        row = QHBoxLayout(self._account)
+        row.setContentsMargins(5, 6, 8, 6)
+        row.setSpacing(10)
         self._foot_row = row
-        row.addStretch(0)           # with the trailing one, centres the avatar in the rail
         self.avatar = Avatar("")
         row.addWidget(self.avatar)
         who = QVBoxLayout()
+        who.setContentsMargins(0, 0, 0, 0)
         who.setSpacing(0)
-        self.who_name = QLabel("No profile yet")
-        self.who_name.setStyleSheet(f"font-size:{theme.SIZE_SMALL + 1}px;color:{theme.INK};")
-        self.who_plan = QLabel("Settings ▾")
-        self.who_plan.setStyleSheet(f"font-size:12px;color:{theme.MUTED};")
-        self.who_plan.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.who_plan.mousePressEvent = lambda _e: self.navigate.emit("Settings")
+        self.who_name = ElidedLabel("No profile yet")
+        self.who_name.setStyleSheet(f"font-size:{theme.SIZE_SMALL + 1}px;color:{theme.INK};"
+                                    "background:transparent;")
+        who_hint = QLabel("Settings")
+        who_hint.setStyleSheet(f"font-size:12px;color:{theme.MUTED};background:transparent;")
         who.addWidget(self.who_name)
-        who.addWidget(self.who_plan)
+        who.addWidget(who_hint)
         self._who_box = QWidget()
         self._who_box.setObjectName("SidebarWho")
         self._who_box.setStyleSheet("QWidget#SidebarWho{background:transparent;}")
         self._who_box.setLayout(who)
         self._who_box.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         row.addWidget(self._who_box, 1)
-        # The gear stays for the collapsed rail, where the words are hidden.
-        # Kept for anything that refers to it; the avatar is the way to
-        # Settings in the rail, where there is no room for both.
-        self._gear = icon_button("gear", "Settings",
-                                 lambda: self.navigate.emit("Settings"))
-        self._gear.setVisible(False)
-        self.avatar.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.avatar.setToolTip("Settings")
-        self.avatar.mousePressEvent = lambda _e: self.navigate.emit("Settings")
-        row.addStretch(0)
-        col.addLayout(row)
+        col.addWidget(self._account)
+        self._style_account(False)
         return wrap
+
+    def _style_account(self, active: bool) -> None:
+        ground = theme.SURFACE if active else "transparent"
+        edge = theme.LINE_2 if active else "transparent"
+        hover = theme.SURFACE if active else theme.CHROME_HOVER
+        self._account.setStyleSheet(
+            f"QFrame#Account{{background:{ground};border:1px solid {edge};"
+            f"border-radius:{theme.R_BTN}px;}}"
+            f"QFrame#Account:hover{{background:{hover};}}"
+            f"QFrame#Account:focus{{border-color:{theme.ACCENT};}}")
 
     def set_mode(self, text: str) -> None:
         self.mode_lbl.setText(text)
@@ -323,6 +367,7 @@ class Sidebar(QFrame):
     def set_active(self, key: str) -> None:
         for name, row in self._rows.items():
             row.set_active(name == key)
+        self._style_account(key == "Settings")
 
     def set_count(self, key: str, text: str) -> None:
         if key in self._rows:
@@ -332,9 +377,14 @@ class Sidebar(QFrame):
         if key in self._rows:
             self._rows[key].set_badge(text)
 
+    def set_alert(self, key: str, n: int, meaning: str) -> None:
+        if key in self._rows:
+            self._rows[key].set_alert(n, meaning)
+
     def set_identity(self, name: str, plan: str) -> None:
         self.avatar.set_name(name)
         self.who_name.setText(name or "No profile yet")
+        self._account.setAccessibleName(f"Settings, signed in as {name}" if name else "Settings")
 
     def is_collapsed(self) -> bool:
         return self._collapsed
@@ -346,17 +396,19 @@ class Sidebar(QFrame):
         if on == self._collapsed:
             return
         self._collapsed = on
-        # Labels go first on the way in and last on the way out, so text never
-        # wraps or clips against a width it no longer fits.
-        if on:
-            self._apply_collapsed(True)
-
         # Stop and drop the previous group explicitly. Rebinding self._anim
         # while the old group was still running left Python holding the last
         # reference to a live QAbstractAnimation and freeing it mid-tick,
         # which Qt does not survive. Reachable from resizeEvent, so it is a
         # question of when rather than whether.
         self._stop_animation()
+
+        # Both ways, the new contents are laid out before the slide starts.
+        # Opening, they are held at full width and the moving edge uncovers
+        # them; swapping them in at the end left the rail's icons drifting to
+        # the middle of a widening bar and then everything jumping at once.
+        self._apply_collapsed(on)
+        self._hold_width(0 if on else OPEN_WIDTH)
 
         target = RAIL_WIDTH if on else OPEN_WIDTH
         group = QParallelAnimationGroup(self)
@@ -379,8 +431,14 @@ class Sidebar(QFrame):
 
     def _settle(self) -> None:
         """Snap to exactly the width and contents the current state wants."""
+        self._hold_width(0)
         self.setFixedWidth(RAIL_WIDTH if self._collapsed else OPEN_WIDTH)
         self._apply_collapsed(self._collapsed)
+
+    def _hold_width(self, width: int) -> None:
+        """Keep the contents this wide, clipped by the bar; 0 lets them fit."""
+        self._body.setMinimumWidth(width)
+        self._footer_box.setMinimumWidth(width)
 
     def _stop_animation(self) -> None:
         anim = getattr(self, "_anim", None)
@@ -402,17 +460,37 @@ class Sidebar(QFrame):
             row.set_collapsed(on)
         self._who_box.setVisible(not on)
         self._mode_box.setVisible(not on)
-        # Centred in the rail: the avatar alone, under the icons.
-        # The nav column is inset by the scroll area's margin; match it so the
-        # avatar shares the icons' centre line.
-        self._footer_col.setContentsMargins(*((8, 8, 0, 16) if on else (16, 8, 16, 16)))
+        # The avatar alone in the rail, on the icons' centre line.
+        self._footer_col.setContentsMargins(*(_FOOT_RAIL if on else _FOOT_OPEN))
+        self._foot_row.setContentsMargins(*((8, 6, 0, 6) if on else (5, 6, 8, 6)))
+        self._account.setToolTip("Settings" if on else "")
         self._brand_word.setVisible(not on)
         self._toggle_open.setVisible(not on)
         self._toggle_rail.setVisible(on)
         self._brand_row.setContentsMargins(*((0, 14, 0, 18) if on else (10, 14, 0, 18)))
         self._brand_row.setStretch(0, 1 if on else 0)
-        self._foot_row.setStretch(0, 1 if on else 0)
-        self._foot_row.setStretch(self._foot_row.count() - 1, 1 if on else 0)
+        self._brand_row.setSpacing(0 if on else 10)
+
+
+class _Press(QFrame):
+    """A frame that works as a button, from the mouse or the keyboard."""
+
+    def __init__(self, go: Callable[[], None], name: str) -> None:
+        super().__init__()
+        self._go = go
+        self.setAccessibleName(name)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._go()
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self._go()
+            return
+        super().keyPressEvent(event)
 
 
 class Avatar(QLabel):

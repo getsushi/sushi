@@ -15,6 +15,9 @@ All notable changes to Sushi are recorded here. The format follows
 
 ### Fixed
 
+- Sidebar: Settings is highlighted when open, long names are shortened cleanly,
+  the Home alert is labelled and stays visible when folded, rows work from the
+  keyboard, and the folded state is remembered.
 - Form filling now handles web-component (shadow DOM) fields, fields with no id
   or name, hidden upload boxes, Yes/No buttons, rich-text boxes, multi-step
   forms, embedded forms on other servers and phone country code lists.

@@ -499,6 +499,12 @@ class MainWindow(QWidget):
         self.sidebar = Sidebar()
         self.sidebar.navigate.connect(self.navigate)
         self.sidebar.toggle_requested.connect(self._toggle_sidebar)
+        # Folded or open, as it was left. Either way the choice then wins over
+        # the automatic fold on a narrow window.
+        left = storage.get_setting("sidebar", "")
+        if left:
+            self._rails_pinned = True
+            self.sidebar.set_collapsed(left == "folded")
 
         # The sidebar runs the full height of the window, top to bottom, as
         # the wireframe's does. The title bar (window buttons, assistant) sits
@@ -813,6 +819,7 @@ class MainWindow(QWidget):
     def _toggle_sidebar(self) -> None:
         self._rails_pinned = True
         self.sidebar.toggle()
+        storage.set_setting("sidebar", "folded" if self.sidebar.is_collapsed() else "open")
 
     # --- discovery ------------------------------------------------------------
     #
@@ -1574,7 +1581,7 @@ class MainWindow(QWidget):
     #: Which tab lights up for each page, including ones with no tab.
     _PAGE_TAB = {"All jobs": "Matches", "Tracker": "Applications",
                  "Dashboard": "Home", "Insane mode": "Home",
-                 "Manual apply": "Matches", "Settings": ""}
+                 "Manual apply": "Matches", "Settings": "Settings"}
 
     def navigate(self, name: str) -> None:
         # Help is a nav row that is not a destination: it opens the assistant
@@ -2776,7 +2783,7 @@ class MainWindow(QWidget):
         self.sidebar.set_count("Matches", f"{n:,}" if n else "")
         self.sidebar.set_count("Applications", str(sum(counts.values())) if counts else "")
         needs = counts.get("needs_review", 0)
-        self.sidebar.set_count("Home", str(needs) if needs else "")
+        self.sidebar.set_alert("Home", needs, "application(s) need you")
 
         open_browsers = self.open_browsers()
         if hasattr(self, "browsers_btn"):

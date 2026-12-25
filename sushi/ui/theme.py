@@ -513,7 +513,12 @@ QFrame#NavRow:hover {{ background: {CHROME_HOVER}; }}
    cream. A wash reads as a hover state on a white group — you have to look
    twice to find where you are — and an outline reads as neither. */
 QFrame#NavRowActive {{ background: {SURFACE}; border: 1px solid {LINE_2}; border-radius: {R_BTN}px; }}
+QFrame#NavRow:focus, QFrame#NavRowActive:focus {{ border: 1px solid {ACCENT}; }}
 QFrame#NavRow QLabel, QFrame#NavRowActive QLabel {{ background: transparent; }}
+QFrame#NavRow QLabel#BadgeAlert, QFrame#NavRowActive QLabel#BadgeAlert {{
+    background: {ACCENT}; color: {ACCENT_INK}; border-radius: 8px;
+    padding: 1px 7px; font-size: 11px; font-weight: 700;
+}}
 QLabel#NavLabel {{ font-size: {SIZE_BODY}px; color: {INK}; font-weight: 400; }}
 QLabel#NavLabelActive {{ font-size: {SIZE_BODY}px; color: {INK}; font-weight: 600; }}
 QLabel#NavCount {{ font-size: {SIZE_SMALL}px; color: {FAINT}; font-weight: 500; }}
